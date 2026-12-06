@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Number Order</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    background: linear-gradient(#fff4d6 0%, #ffe9b8 100%);
+    color: #3a3a5a;
+    display: flex; flex-direction: column;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  button, a { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; color: inherit; text-decoration: none; }
+
+  #bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 0;
+  }
+  .chip {
+    background: #fff; border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+    height: 60px; min-width: 60px; display: flex; align-items: center; justify-content: center; font-size: 30px;
+  }
+  .left { display: flex; gap: 10px; }
+  #title { margin: 0; font-size: clamp(24px, 5vw, 44px); color: #ff8a3d; text-shadow: 0 3px 0 #fff; text-align: center; }
+  #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 5px; gap: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  #lang button { border-radius: 999px; padding: 8px 16px; font-size: 20px; font-weight: 900; color: #8a7a6a; background: transparent; }
+  #lang button.on { background: #fff; color: #ff8a3d; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+
+  #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .shelf { position: absolute; height: 12px; border-radius: 6px; background: #e0a868; box-shadow: 0 4px 0 #c48a4c; }
+  .shelf.mine { background: #ffb3d1; box-shadow: 0 4px 0 #e97fab; }
+  .shelf.answer { background: #9fdcff; box-shadow: 0 4px 0 #62b5e5; }
+  .pad { position: absolute; height: 10px; border-radius: 5px; border: 3px dashed #c48a4c; opacity: .55; }
+  .pad.mine { border-color: #e97fab; }
+  .pad.answer { border-color: #62b5e5; }
+  .rowlabel { position: absolute; width: 40px; text-align: center; font-size: 30px; line-height: 1; margin-left: -20px; }
+
+  .tower { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; will-change: transform; z-index: 2; transition: opacity .3s, filter .3s; }
+  .tower.pool, .tower.picked { cursor: pointer; }
+  .badge {
+    position: relative;
+    width: var(--b); height: var(--b); border-radius: 50%; background: #fff; border: 4px solid var(--c);
+    font-size: calc(var(--b) * .52); font-weight: 900; color: var(--c); line-height: 1;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.12);
+    margin-bottom: 3px; transition: transform .25s, box-shadow .25s;
+  }
+  .blocks { display: flex; flex-direction: column-reverse; gap: 2px; }
+  .block { width: var(--bw); height: var(--u); background: var(--c); border-radius: 5px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+  .block.face { position: relative; }
+  .block.face::before, .block.face::after {
+    content: ""; position: absolute; top: 50%; width: var(--eye); height: var(--eye); margin-top: calc(var(--eye) / -2); border-radius: 50%;
+    background: #2d2a3e; box-shadow: 0 0 0 2px #fff;
+  }
+  .block.face::before { left: 30%; }
+  .block.face::after { right: 30%; }
+  .tower.think .blocks { animation: wiggle .45s ease-in-out 2; transform-origin: bottom center; }
+  @keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  .tower.glow .badge { transform: scale(1.18); box-shadow: 0 0 0 7px rgba(255, 217, 61, .85), 0 0 26px 10px rgba(255, 217, 61, .7); }
+  .tower.dim, .tower.used, .tower.done { opacity: .3; filter: grayscale(.6); }
+  .tower.pop-in { animation: pop-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .tower.pop-out { animation: pop-out .25s ease-in forwards; }
+  @keyframes pop-in { from { opacity: 0; scale: .2; } }
+  @keyframes pop-out { to { opacity: 0; scale: .2; } }
+  /* ✔ / ✖ stickers on her own line after checking */
+  .badge .mark {
+    position: absolute; top: calc(var(--m) * -.4); right: calc(var(--m) * -.55); width: var(--m); height: var(--m); border-radius: 50%;
+    color: #fff; font-size: calc(var(--m) * .6); display: flex; align-items: center; justify-content: center;
+    border: 3px solid #fff; animation: pop-in .4s cubic-bezier(.3, 1.6, .5, 1) both;
+  }
+  .badge .mark.right { background: #2ed573; }
+  .badge .mark.wrong { background: #ff9f1a; }
+  .tower.right .badge { box-shadow: 0 0 0 6px rgba(46, 213, 115, .55); }
+
+  #wedge { position: absolute; z-index: 1; transition: opacity .4s; }
+  #wedge text { font-weight: 900; font-size: 20px; fill: #3d8fc4; }
+  @media (max-width: 640px) { #wedge text { font-size: 15px; } }
+  .sym {
+    position: absolute; z-index: 3; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%;
+    background: #ff6fb5; color: #fff; font-size: calc(var(--s) * .7); font-weight: 900; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,.15); animation: pop-in .4s cubic-bezier(.3, 1.6, .5, 1) both;
+  }
+  #hopper { position: absolute; left: 0; top: 0; width: 56px; height: 56px; font-size: 48px; line-height: 56px; text-align: center; z-index: 4; }
+
+  #controls {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 14px;
+    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+  #controls button {
+    background: #fff; border-radius: 26px; padding: 10px 22px; font-size: clamp(20px, 3.4vw, 28px); font-weight: 900;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 6px 0 var(--edge); min-width: 150px;
+  }
+  #controls button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge); }
+  #controls button:disabled { opacity: .45; }
+  #controls .steps { font-size: 28px; letter-spacing: -2px; color: var(--edge); line-height: 1; }
+  @media (max-width: 640px) {
+    #controls { gap: 8px; }
+    #controls button { min-width: 0; flex: 1; padding: 10px 8px; }
+  }
+  .particle { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <div class="left">
+      <a class="chip" href="index.html" aria-label="Home">🏠</a>
+      <button class="chip" id="help" aria-label="How to play">🔊</button>
+    </div>
+    <h1 id="title"></h1>
+    <div id="lang" role="group" aria-label="Language">
+      <button data-lang="en">EN</button>
+      <button data-lang="th">ไทย</button>
+    </div>
+  </div>
+
+  <div id="stage">
+    <svg id="wedge" style="opacity:0"></svg>
+    <div id="hopper" hidden>🐰</div>
+  </div>
+
+  <div id="controls">
+    <button id="up" style="--edge:#2ed573"><span class="steps">▁▃▅▇</span><span class="label"></span></button>
+    <button id="down" style="--edge:#1e90ff"><span class="steps">▇▅▃▁</span><span class="label"></span></button>
+    <button id="shuffle" style="--edge:#ff9f1a"><span class="steps">🔀</span><span class="label"></span></button>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+const COUNT = 5;      // how many numbers to put in order
+const MAX = 10;       // numbers are picked from 1..MAX
+const COLORS = ['#ff4757', '#ff7f2a', '#f5b800', '#2ed573', '#00b8a9', '#1e90ff', '#5f6fff', '#9b59f6', '#e056c1', '#ff6f91'];
+
+/* ---------------- words ---------------- */
+const TH_DIGITS = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+function thaiNumber(n) {
+  if (n < 10) return TH_DIGITS[n];
+  const tens = Math.floor(n / 10), ones = n % 10;
+  const t = tens === 1 ? 'สิบ' : tens === 2 ? 'ยี่สิบ' : TH_DIGITS[tens] + 'สิบ';
+  return t + (ones === 0 ? '' : ones === 1 ? 'เอ็ด' : TH_DIGITS[ones]);
+}
+const word = n => state.lang === 'th' ? thaiNumber(n) : String(n);
+
+const TEXT = {
+  en: {
+    title: 'Number Order', up: 'Small → Big', down: 'Big → Small', shuffle: 'New numbers',
+    small: 'small', big: 'big',
+    help: 'Tap the numbers to make your own line. Then press a button to check!',
+    full: 'Now press a button to check!',
+    intro: { up: "Let's put the numbers in order, from small to big!", down: "Let's put the numbers in order, from big to small!" },
+    ask:   { up: 'Which number is the smallest?', down: 'Which number is the biggest?' },
+    first: { up: n => `The smallest is ${n}.`, down: n => `The biggest is ${n}.` },
+    next:  n => `Next is ${n}.`,
+    last:  { up: n => `And the biggest is ${n}!`, down: n => `And the smallest is ${n}!` },
+    end:   { up: list => `${list}. Small to big!`, down: list => `${list}. Big to small!` },
+    allRight: 'You did it! Your line is just right!',
+    someRight: k => `You got ${k} right! Let's try again!`,
+    noneRight: "Oops! Let's try again!",
+    fresh: 'New numbers!',
+  },
+  th: {
+    title: 'เรียงตัวเลข', up: 'น้อย → มาก', down: 'มาก → น้อย', shuffle: 'สุ่มเลขใหม่',
+    small: 'น้อย', big: 'มาก',
+    help: 'แตะตัวเลขเพื่อเรียงแถวของหนูเอง แล้วกดปุ่มด้านล่างเพื่อตรวจนะ!',
+    full: 'กดปุ่มด้านล่างเพื่อตรวจคำตอบนะ!',
+    intro: { up: 'มาเรียงตัวเลขจากน้อยไปมากกันเถอะ!', down: 'มาเรียงตัวเลขจากมากไปน้อยกันเถอะ!' },
+    ask:   { up: 'ตัวไหนน้อยที่สุดนะ?', down: 'ตัวไหนมากที่สุดนะ?' },
+    first: { up: n => `น้อยที่สุดคือ ${n}`, down: n => `มากที่สุดคือ ${n}` },
+    next:  n => `ต่อไปคือ ${n}`,
+    last:  { up: n => `และมากที่สุดคือ ${n}!`, down: n => `และน้อยที่สุดคือ ${n}!` },
+    end:   { up: list => `${list} เรียงจากน้อยไปมาก!`, down: list => `${list} เรียงจากมากไปน้อย!` },
+    allRight: 'เก่งมาก! เรียงถูกหมดเลย!',
+    someRight: k => `ถูก ${thaiNumber(k)} ตัว ลองใหม่อีกครั้งนะ!`,
+    noneRight: 'ไม่เป็นไรนะ ลองใหม่อีกครั้ง!',
+    fresh: 'ตัวเลขชุดใหม่!',
+  },
+};
+const T = () => TEXT[state.lang];
+
+/* ---------------- state ---------------- */
+const state = {
+  lang: 'en',
+  pool: [],     // the mixed-up numbers on the top shelf (they never move)
+  mine: [],     // copies she placed on her own shelf, in her order
+  answer: [],   // copies the animation places on the answer shelf
+  busy: false,
+  L: null,
+};
+
+/* ---------------- speech ---------------- */
+const voice = { en: null, th: null };
+function bestVoice(lang, preferred) {
+  const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
+  const local = all.filter(v => v.localService);
+  const voices = local.length ? local : all;
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+}
+function chooseVoice() {
+  if (!('speechSynthesis' in window)) return;
+  voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
+  voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+}
+if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
+
+// Speaks and resolves when the line has been said (or after a fallback time if speech is unavailable).
+function speak(text, lang = state.lang) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    setTimeout(finish, 900 + text.length * 85);
+    if (!('speechSynthesis' in window)) return;
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+    if (voice[lang]) u.voice = voice[lang];
+    u.rate = lang === 'th' ? 1.0 : 1.05;
+    u.pitch = 1.15;
+    u.onend = finish;
+    u.onerror = finish;
+    speechSynthesis.speak(u);
+  });
+}
+
+/* ---------------- sound ---------------- */
+let ac = null;
+function audio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ac = new AC({ latencyHint: 'interactive' });
+  }
+  if (ac.state !== 'running') ac.resume();
+  return ac;
+}
+function sweep(f0, f1, dur, type = 'sine', vol = 0.25, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+const hopSound   = () => sweep(300, 760, 0.2, 'triangle', 0.25);
+const landSound  = () => sweep(200, 90, 0.14, 'sine', 0.35);
+const dingSound  = () => { sweep(1319, 1319, 0.25, 'sine', 0.15); sweep(1760, 1760, 0.35, 'sine', 0.12, 0.07); };
+const popSound   = () => sweep(600, 1300, 0.1, 'triangle', 0.2);
+const backSound  = () => sweep(900, 400, 0.15, 'triangle', 0.2);
+const rightSound = () => { sweep(784, 784, 0.15, 'triangle', 0.2); sweep(1047, 1047, 0.2, 'triangle', 0.2, 0.1); };
+const wrongSound = () => sweep(330, 250, 0.2, 'sine', 0.2);
+const cheerSound = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => sweep(f, f, 0.25, 'triangle', 0.2, i * 0.1));
+
+/* ---------------- layout ---------------- */
+const stage = $('#stage');
+const ROWS = ['top', 'mine', 'answer'];
+
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const gutter = 40;   // room for the 🙋 / 💡 row labels
+  const slotW = Math.min(150, (W - 32 - gutter) / COUNT);
+  const left = gutter + (W - gutter - slotW * COUNT) / 2;
+  const rowH = (H - 44) / 3;   // three shelves, with room for the wedge under the last one
+  const b = Math.min(52, slotW * 0.5, rowH * 0.3);
+  const u = Math.max(6, Math.min(22, (rowH - b - 22) / MAX - 2));
+  const L = {
+    W, H, slotW, left, b, u, bw: slotW * 0.56,
+    ground: { top: rowH, mine: rowH * 2, answer: rowH * 3 },
+    slotX: i => left + slotW * (i + 0.5),
+  };
+  state.L = L;
+  stage.style.setProperty('--b', b + 'px');
+  stage.style.setProperty('--u', u + 'px');
+  stage.style.setProperty('--bw', L.bw + 'px');
+  stage.style.setProperty('--eye', Math.max(4, Math.min(7, u * 0.6)) + 'px');
+  stage.style.setProperty('--s', Math.min(44, slotW * 0.38) + 'px');
+  stage.style.setProperty('--m', Math.max(18, Math.min(30, b * 0.58)) + 'px');
+
+  stage.querySelectorAll('.shelf, .pad, .rowlabel').forEach(e => e.remove());
+  const add = (cls, style, text = '') => {
+    const e = document.createElement('div');
+    e.className = cls; e.textContent = text;
+    Object.assign(e.style, style);
+    stage.appendChild(e);
+  };
+  for (const row of ROWS) {
+    const g = L.ground[row], kind = row === 'top' ? '' : ' ' + row;
+    add('shelf' + kind, { left: left - 10 + 'px', width: slotW * COUNT + 20 + 'px', top: g + 'px' });
+    if (row !== 'top') {
+      for (let i = 0; i < COUNT; i++) {
+        add('pad' + kind, { left: L.slotX(i) - L.bw / 2 - 5 + 'px', width: L.bw + 10 + 'px', top: g - 12 + 'px' });
+      }
+      add('rowlabel', { left: left - 30 + 'px', top: g - rowH * 0.45 + 'px' }, row === 'mine' ? '🙋' : '💡');
+    }
+  }
+  [...state.pool, ...state.mine, ...state.answer].forEach(snap);
+}
+
+const towerW = () => Math.max(state.L.b, state.L.bw);
+const towerH = n => state.L.b + 3 + n * state.L.u + (n - 1) * 2;
+const tr = p => `translate(${p.x}px, ${p.y}px)`;
+
+function towerXY(t, row, slot) {
+  const L = state.L;
+  return { x: L.slotX(slot) - towerW() / 2, y: L.ground[row] - towerH(t.n) };
+}
+function snap(t) {
+  t.el.getAnimations().forEach(a => a.cancel());
+  t.pos = towerXY(t, t.row, t.slot);
+  t.el.style.transform = tr(t.pos);
+}
+
+// Moves an element from one top-left point to another, hopping `arc` pixels high on the way.
+function glide(el, from, to, arc, dur) {
+  el.style.transform = tr(to);
+  const frames = arc
+    ? [{ transform: tr(from), easing: 'ease-out' },
+       { transform: tr({ x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - arc }), offset: 0.5, easing: 'ease-in' },
+       { transform: tr(to) }]
+    : [{ transform: tr(from), easing: 'cubic-bezier(.3, 1.3, .5, 1)' }, { transform: tr(to) }];
+  return el.animate(frames, { duration: dur }).finished.catch(() => {});
+}
+function moveTower(t, row, slot, arc = 0, dur = 700) {
+  const from = t.pos, to = towerXY(t, row, slot);
+  t.row = row; t.slot = slot; t.pos = to;
+  return glide(t.el, from, to, arc, dur);
+}
+
+/* ---------------- towers ---------------- */
+function makeTower(n, row, slot) {
+  const el = document.createElement('div');
+  el.className = 'tower';
+  el.style.setProperty('--c', COLORS[(n - 1) % COLORS.length]);
+  const blocks = Array.from({ length: n }, (_, i) => `<div class="block${i === n - 1 ? ' face' : ''}"></div>`).join('');
+  el.innerHTML = `<div class="badge">${n}</div><div class="blocks">${blocks}</div>`;
+  stage.appendChild(el);
+  const t = { n, el, row, slot };
+  snap(t);
+  return t;
+}
+const copyOf = (t, cls) => { const c = makeTower(t.n, t.row, t.slot); c.el.classList.add(cls); c.src = t; return c; };
+function removeTower(t) {
+  t.el.classList.add('pop-out');
+  setTimeout(() => t.el.remove(), 260);
+}
+
+function newNumbers() {
+  [...state.pool, ...state.mine, ...state.answer].forEach(t => t.el.remove());
+  state.mine = []; state.answer = [];
+  clearFinale();
+  const nums = shuffle(Array.from({ length: MAX }, (_, i) => i + 1)).slice(0, COUNT);
+  state.pool = nums.map((n, i) => {
+    const t = makeTower(n, 'top', i);
+    t.el.classList.add('pool', 'pop-in');
+    t.el.style.animationDelay = i * 0.08 + 's';
+    t.el.addEventListener('click', () => pickNumber(t));
+    return t;
+  });
+}
+
+/* ---------------- her own line ---------------- */
+// Tapping a number on the top shelf puts a copy at the end of her line.
+function pickNumber(t) {
+  if (state.busy) return;
+  audio();
+  if (t.used) { speak(word(t.n)); return; }
+  if (state.mine.length >= COUNT) return;
+  clearAnswer();
+  t.used = true;
+  t.el.classList.add('used');
+  const c = copyOf(t, 'picked');
+  c.el.addEventListener('click', () => unpick(c));
+  state.mine.push(c);
+  hopSound();
+  moveTower(c, 'mine', state.mine.length - 1, 70, 550).then(landSound);
+  if (state.mine.length === COUNT) speak(word(t.n)).then(() => { if (!state.busy) speak(T().full); });
+  else speak(word(t.n));
+}
+
+// Tapping a number in her line sends it back; the rest close the gap.
+function unpick(c) {
+  if (state.busy) return;
+  clearAnswer();
+  state.mine.splice(state.mine.indexOf(c), 1);
+  c.src.used = false;
+  c.src.el.classList.remove('used');
+  removeTower(c);
+  backSound();
+  state.mine.forEach((m, i) => { if (m.slot !== i) moveTower(m, 'mine', i, 0, 350); });
+}
+
+/* ---------------- answer extras ---------------- */
+function drawWedge(dir) {
+  const L = state.L, w = L.slotW * COUNT, h = 30, svg = $('#wedge');
+  Object.assign(svg.style, { left: L.left + 'px', top: L.ground.answer + 14 + 'px', width: w + 'px', height: h + 'px' });
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const thin = 3, thick = 22, mid = h / 2;
+  const pts = dir === 'up'
+    ? `56,${mid - thin} ${w - 56},${mid - thick / 2} ${w - 56},${mid + thick / 2} 56,${mid + thin}`
+    : `56,${mid - thick / 2} ${w - 56},${mid - thin} ${w - 56},${mid + thin} 56,${mid + thick / 2}`;
+  const [l, r] = dir === 'up' ? [T().small, T().big] : [T().big, T().small];
+  svg.innerHTML = `<polygon points="${pts}" fill="#9fdcff"/>
+    <text x="2" y="${mid + 7}">${l}</text><text x="${w - 2}" y="${mid + 7}" text-anchor="end">${r}</text>`;
+  svg.style.opacity = 1;
+}
+
+function clearFinale() {
+  stage.querySelectorAll('.sym').forEach(e => e.remove());
+  $('#hopper').hidden = true;
+  $('#wedge').style.opacity = 0;
+}
+
+// Takes away the answer line and the ✔/✖ stickers, ready for another try.
+function clearAnswer() {
+  clearFinale();
+  state.answer.forEach(removeTower);
+  state.answer = [];
+  state.mine.forEach(m => {
+    m.el.classList.remove('right');
+    m.el.querySelector('.mark')?.remove();
+  });
+}
+
+async function bunnyHops(sorted) {
+  const L = state.L, hop = $('#hopper'), g = L.ground.answer;
+  const at = (x, groundY) => ({ x: x - 28, y: groundY - 56 });
+  let pos = at(L.left - 26, g);
+  hop.hidden = false;
+  hop.style.transform = tr(pos);
+  for (const t of sorted) {
+    const to = at(L.slotX(t.slot), g - towerH(t.n));
+    hopSound();
+    await glide(hop, pos, to, 60, 500);
+    pos = to;
+    landSound();
+    t.el.classList.add('glow');
+    await speak(word(t.n));
+    t.el.classList.remove('glow');
+  }
+  const off = at(L.left + L.slotW * COUNT + 26, g);
+  hopSound();
+  await glide(hop, pos, off, 60, 500);
+  landSound();
+}
+
+async function showSigns(sorted, dir) {
+  const L = state.L;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const s = document.createElement('div');
+    s.className = 'sym';
+    s.textContent = dir === 'up' ? '<' : '>';
+    s.style.left = (L.slotX(i) + L.slotX(i + 1)) / 2 + 'px';
+    s.style.top = L.ground.answer - Math.min(26, L.slotW * 0.26) + 'px';
+    stage.appendChild(s);
+    popSound();
+    await sleep(200);
+  }
+}
+
+// Puts ✔ or ✖ on each of her numbers, comparing it with the answer right below it.
+async function checkMine() {
+  let right = 0;
+  for (let i = 0; i < state.mine.length; i++) {
+    const m = state.mine[i], ok = state.answer[i] && state.answer[i].n === m.n;
+    const mark = document.createElement('span');
+    mark.className = 'mark ' + (ok ? 'right' : 'wrong');
+    mark.textContent = ok ? '✔' : '✖';
+    m.el.querySelector('.badge').appendChild(mark);
+    m.el.classList.toggle('right', ok);
+    if (ok) { right++; rightSound(); } else wrongSound();
+    await sleep(350);
+  }
+  return right;
+}
+
+/* ---------------- the lesson ---------------- */
+async function order(dir) {
+  if (state.busy) return;
+  audio();
+  setBusy(true);
+  clearAnswer();
+  state.pool.forEach(t => t.el.classList.remove('pop-in', 'used'));
+
+  drawWedge(dir);
+  await speak(T().intro[dir]);
+  await speak(T().ask[dir]);
+
+  const left = [...state.pool];
+  for (let i = 0; i < COUNT; i++) {
+    // Everyone left "thinks" for a moment, then the answer lights up.
+    left.forEach(t => t.el.classList.add('think'));
+    await sleep(900);
+    left.forEach(t => t.el.classList.remove('think'));
+    const chosen = left.reduce((a, b) => (dir === 'up' ? b.n < a.n : b.n > a.n) ? b : a);
+    left.forEach(t => t.el.classList.toggle('dim', t !== chosen));
+    chosen.el.classList.add('glow');
+    dingSound();
+    const n = word(chosen.n);
+    const said = speak(i === 0 ? T().first[dir](n) : i === COUNT - 1 ? T().last[dir](n) : T().next(n));
+    await sleep(600);
+    // A copy flies over her line down to the answer shelf; the original stays faded on top.
+    const c = copyOf(chosen, 'answer-copy');
+    c.el.classList.add('glow');
+    chosen.el.classList.remove('glow');
+    chosen.el.classList.add('done');
+    hopSound();
+    await moveTower(c, 'answer', i, state.L.ground.answer - state.L.ground.top + 40, 950);
+    landSound();
+    c.el.classList.remove('glow');
+    left.forEach(t => t.el.classList.remove('dim'));
+    left.splice(left.indexOf(chosen), 1);
+    state.answer.push(c);
+    await said;
+  }
+
+  await bunnyHops(state.answer);
+  await showSigns(state.answer, dir);
+  await speak(T().end[dir](state.answer.map(t => word(t.n)).join(state.lang === 'th' ? ' ' : ', ')));
+
+  // Back to how the top shelf looked: numbers she already used stay faded.
+  state.pool.forEach(t => { t.el.classList.remove('done'); t.el.classList.toggle('used', !!t.used); });
+
+  if (state.mine.length) {
+    const right = await checkMine();
+    if (right === COUNT) { cheerSound(); confetti(); await speak(T().allRight); }
+    else await speak(right > 0 ? T().someRight(right) : T().noneRight);
+  } else {
+    cheerSound();
+    confetti();
+  }
+  setBusy(false);
+}
+
+function setBusy(b) {
+  state.busy = b;
+  document.querySelectorAll('#controls button, #lang button, #help').forEach(btn => { btn.disabled = b; });
+}
+
+/* ---------------- confetti ---------------- */
+const bits = [];
+let lastFall = 0;
+function confetti() {
+  const start = !bits.length;
+  for (let i = 0; i < 90; i++) {
+    const e = document.createElement('div');
+    e.className = 'particle';
+    const s = rand(9, 14);
+    Object.assign(e.style, { width: s + 'px', height: s * rand(0.5, 1.2) + 'px', background: pick(COLORS), borderRadius: Math.random() < 0.5 ? '50%' : '3px' });
+    document.body.appendChild(e);
+    bits.push({ e, x: rand(0, innerWidth), y: rand(-200, -20), vx: rand(-80, 80), vy: rand(120, 280), r: rand(0, 360), vr: rand(-300, 300), life: rand(2.2, 3.2) });
+  }
+  if (start) requestAnimationFrame(fall);
+}
+function fall(now) {
+  const dt = lastFall ? Math.min(0.05, (now - lastFall) / 1000) : 0.016;
+  lastFall = now;
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const p = bits[i];
+    p.vy += 200 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.life -= dt;
+    p.e.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.r}deg)`;
+    p.e.style.opacity = Math.min(1, p.life);
+    if (p.life <= 0) { p.e.remove(); bits.splice(i, 1); }
+  }
+  if (bits.length) requestAnimationFrame(fall); else lastFall = 0;
+}
+
+/* ---------------- language & buttons ---------------- */
+function setLang(lang) {
+  state.lang = lang;
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $('#title').textContent = T().title;
+  for (const id of ['up', 'down', 'shuffle']) $(`#${id} .label`).textContent = T()[id];
+  try { localStorage.setItem('balloonPopLang', lang); } catch (e) {}
+}
+
+$('#up').addEventListener('click', () => order('up'));
+$('#down').addEventListener('click', () => order('down'));
+$('#shuffle').addEventListener('click', () => { audio(); newNumbers(); popSound(); speak(T().fresh); });
+$('#help').addEventListener('click', () => { audio(); speak(T().help); });
+document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => {
+  setLang(b.dataset.lang);
+  speak(b.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', b.dataset.lang);
+}));
+addEventListener('resize', () => { if (!state.busy) { clearFinale(); layout(); } });
+
+let savedLang = 'en';
+try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+setLang(savedLang);
+layout();
+newNumbers();
+</script>
+</body>
+</html>

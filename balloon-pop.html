@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Balloon Pop</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    background: linear-gradient(#6cc3ff 0%, #bfe8ff 55%, #e9f9ff 78%, #a8e39a 78%, #7fcf6e 100%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+
+  /* ---------- sky ---------- */
+  #sky { position: fixed; inset: 0; overflow: hidden; }
+  .cloud {
+    position: absolute; width: 140px; height: 44px; background: #fff; border-radius: 44px;
+    opacity: .85; animation: drift linear infinite;
+  }
+  .cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+  .cloud::before { width: 64px; height: 64px; left: 18px; top: -32px; }
+  .cloud::after  { width: 48px; height: 48px; left: 70px; top: -22px; }
+  @keyframes drift { from { transform: translateX(-200px); } to { transform: translateX(110vw); } }
+
+  /* ---------- balloons ---------- */
+  .balloon { position: absolute; left: 0; top: 0; width: var(--w); height: calc(var(--w) * 1.9); will-change: transform; cursor: pointer; }
+  .inner { width: 100%; height: 100%; transform-origin: 50% 0; animation: sway 3s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  .body {
+    width: 100%; height: calc(var(--w) * 1.2);
+    border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255,255,255,.8) 0 7%, rgba(255,255,255,0) 20%),
+      radial-gradient(circle at 60% 70%, rgba(0,0,0,0) 40%, rgba(0,0,0,.15) 100%),
+      var(--c);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .label { font-size: calc(var(--w) * .55); line-height: 1; font-weight: 900; color: var(--t); text-shadow: 0 3px 0 rgba(0,0,0,.18); pointer-events: none; }
+  .knot { width: 0; height: 0; margin: -3px auto 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 13px solid var(--c); }
+  .string { width: 2px; height: calc(var(--w) * .62); margin: 0 auto; background: rgba(60,60,60,.45); }
+  .balloon.popping .inner { animation: popit .14s ease-out forwards; }
+  @keyframes popit { to { transform: scale(1.35); opacity: 0; } }
+  .balloon.wiggle .body { animation: wiggle .5s ease-in-out; }
+  @keyframes wiggle {
+    0%,100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-10px) rotate(-8deg); }
+    40% { transform: translateX(10px) rotate(8deg); }
+    60% { transform: translateX(-7px) rotate(-5deg); }
+    80% { transform: translateX(5px) rotate(3deg); }
+  }
+  .balloon.hint .body { animation: glow 1s ease-in-out infinite alternate; }
+  @keyframes glow {
+    from { box-shadow: 0 0 0 0 rgba(255,255,160,.9); transform: scale(1); }
+    to   { box-shadow: 0 0 30px 14px rgba(255,255,160,.9); transform: scale(1.08); }
+  }
+
+  .particle { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; z-index: 5; }
+  .flystar {
+    position: fixed; left: 0; top: 0; font-size: 44px; z-index: 20; pointer-events: none;
+    transition: transform .75s cubic-bezier(.5,-0.3,.6,1);
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0; pointer-events: none;
+  }
+  #hud > * { pointer-events: auto; }
+  .chip {
+    background: rgba(255,255,255,.92); border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+    height: 72px; min-width: 72px; display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: #3a3a5a; padding: 0 18px;
+  }
+  #home { font-size: 38px; padding: 0; width: 72px; }
+  #prompt { gap: 12px; font-size: 30px; padding: 0 24px 0 16px; }
+  #prompt .big { font-size: 54px; font-weight: 900; color: #ff4757; line-height: 1.25; }
+  #prompt .swatch { flex-shrink: 0; width: 38px; height: 46px; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; background: var(--c); box-shadow: inset -4px -6px 8px rgba(0,0,0,.15); }
+  #prompt .word { font-weight: 900; }
+  #prompt .big.hidden, #prompt .big .hidden { color: #b8b8cc; }
+  #hud { align-items: flex-start; }
+  #scores { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #stars { gap: 6px; font-weight: 900; }
+  #hearts { display: flex; gap: 4px; font-size: 34px; line-height: 1; filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+  #hearts .lost { opacity: .35; filter: grayscale(1); }
+  #hearts .breaking { animation: heartbreak .6s ease-in-out; }
+  @keyframes heartbreak {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.5) rotate(-12deg); }
+    50% { transform: scale(1.3) rotate(12deg); }
+    100% { transform: scale(1); }
+  }
+
+  #gameover {
+    position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(40, 40, 80, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  }
+  #gameover .card {
+    background: #fff; border-radius: 40px; padding: 36px 48px; text-align: center; box-shadow: 0 10px 0 #ff6fb5;
+    animation: bounce-in .5s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  #gameover .title { font-size: clamp(40px, 9vw, 72px); font-weight: 900; color: #ff6fb5; }
+  #gameover .result { font-size: 56px; font-weight: 900; color: #3a3a5a; margin-top: 8px; }
+  @keyframes bounce-in { from { transform: scale(.3); opacity: 0; } }
+  #stars.bump { animation: bump .35s ease-out; }
+  @keyframes bump { 50% { transform: scale(1.3); } }
+
+  /* ---------- menu ---------- */
+  #menu {
+    position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4vh; padding: 16px; overflow-y: auto; justify-content: safe center; touch-action: pan-y; background: rgba(255,255,255,.35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  }
+  #menu h1 {
+    margin: 0; font-size: clamp(48px, 11vw, 110px); color: #fff; letter-spacing: 2px; text-align: center;
+    text-shadow: 0 5px 0 #ff6fb5, 0 10px 0 rgba(0,0,0,.12);
+  }
+  .modes { display: flex; flex-wrap: wrap; gap: 20px; width: 100%; max-width: 880px; justify-content: center; }
+  #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; }
+  #lang button.on { background: #fff; color: #ff6fb5; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .mode {
+    width: 200px;
+    background: #fff; border-radius: 32px; padding: 20px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    box-shadow: 0 8px 0 var(--edge); color: #3a3a5a; font-size: 30px; font-weight: 900; transition: transform .1s;
+  }
+  .mode:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--edge); }
+  .mode .icon { font-size: 64px; line-height: 1.1; }
+  .mode .icon.thai { font-size: 48px; line-height: 64px; color: #ff6fb5; }
+  @media (max-width: 640px) {
+    .mode { width: calc(50% - 10px); max-width: 200px; padding: 12px 10px; font-size: 24px; }
+    .mode .icon { font-size: 46px; }
+    .mode .icon.thai { font-size: 36px; line-height: 50px; }
+    #menu { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+  <div id="sky">
+    <div class="cloud" style="top:12%; animation-duration:70s; animation-delay:-20s"></div>
+    <div class="cloud" style="top:30%; animation-duration:95s; animation-delay:-60s; transform:scale(.7)"></div>
+    <div class="cloud" style="top:50%; animation-duration:80s; animation-delay:-5s"></div>
+  </div>
+
+  <div id="hud" hidden>
+    <button id="home" class="chip" aria-label="Home">🏠</button>
+    <button id="prompt" class="chip" aria-label="Say it again"></button>
+    <div id="scores">
+      <div id="stars" class="chip">⭐ <span id="starCount">0</span></div>
+      <div id="hearts" aria-label="Hearts"></div>
+    </div>
+  </div>
+
+  <div id="gameover" hidden>
+    <div class="card">
+      <div class="title"></div>
+      <div class="result">⭐ <span id="finalStars">0</span></div>
+    </div>
+  </div>
+
+  <div id="menu">
+    <h1>🎈 Balloon Pop</h1>
+    <div id="lang" role="group" aria-label="Language">
+      <button data-lang="en">English</button>
+      <button data-lang="th">ไทย</button>
+    </div>
+    <div class="modes">
+      <button class="mode" data-mode="free"    style="--edge:#ff9f1a"><span class="icon">🎈</span>Pop!</button>
+      <button class="mode" data-mode="colors"  style="--edge:#2ed573"><span class="icon">🌈</span>Colors</button>
+      <button class="mode" data-mode="letters" style="--edge:#1e90ff"><span class="icon">🔤</span>ABC</button>
+      <button class="mode" data-mode="numbers" style="--edge:#9b59f6"><span class="icon">🔢</span>123</button>
+      <button class="mode" data-mode="thai"    style="--edge:#ff6fb5"><span class="icon thai">กขค</span>ก–ฮ</button>
+      <button class="mode" data-mode="math"    style="--edge:#ff4757"><span class="icon">➕</span>1+2</button>
+      <button class="mode" data-mode="minus"   style="--edge:#00b8d4"><span class="icon">➖</span>3−1</button>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+const COLORS = [
+  { name: 'red',    hex: '#ff4757', text: '#fff' },
+  { name: 'orange', hex: '#ff9f1a', text: '#fff' },
+  { name: 'yellow', hex: '#ffd93d', text: '#7a5600' },
+  { name: 'green',  hex: '#2ed573', text: '#fff' },
+  { name: 'blue',   hex: '#1e90ff', text: '#fff' },
+  { name: 'purple', hex: '#9b59f6', text: '#fff' },
+  { name: 'pink',   hex: '#ff6fb5', text: '#fff' },
+];
+const POOLS = {
+  colors:  COLORS.map(c => c.name),
+  letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+  numbers: ['1','2','3','4','5','6','7','8','9','10'],
+};
+// Thai consonants with their traditional names, e.g. ก = "กอ ไก่" (ko kai, chicken).
+const THAI_NAMES = {
+  'ก': 'กอ ไก่', 'ข': 'ขอ ไข่', 'ฃ': 'ขอ ขวด', 'ค': 'คอ ควาย', 'ฅ': 'คอ คน', 'ฆ': 'คอ ระฆัง',
+  'ง': 'งอ งู', 'จ': 'จอ จาน', 'ฉ': 'ฉอ ฉิ่ง', 'ช': 'ชอ ช้าง', 'ซ': 'ซอ โซ่', 'ฌ': 'ชอ เฌอ',
+  'ญ': 'ยอ หญิง', 'ฎ': 'ดอ ชฎา', 'ฏ': 'ตอ ปฏัก', 'ฐ': 'ถอ ฐาน', 'ฑ': 'ทอ มณโฑ', 'ฒ': 'ทอ ผู้เฒ่า',
+  'ณ': 'นอ เณร', 'ด': 'ดอ เด็ก', 'ต': 'ตอ เต่า', 'ถ': 'ถอ ถุง', 'ท': 'ทอ ทหาร', 'ธ': 'ทอ ธง',
+  'น': 'นอ หนู', 'บ': 'บอ ใบไม้', 'ป': 'ปอ ปลา', 'ผ': 'ผอ ผึ้ง', 'ฝ': 'ฝอ ฝา', 'พ': 'พอ พาน',
+  'ฟ': 'ฟอ ฟัน', 'ภ': 'พอ สำเภา', 'ม': 'มอ ม้า', 'ย': 'ยอ ยักษ์', 'ร': 'รอ เรือ', 'ล': 'ลอ ลิง',
+  'ว': 'วอ แหวน', 'ศ': 'สอ ศาลา', 'ษ': 'สอ ฤๅษี', 'ส': 'สอ เสือ', 'ห': 'หอ หีบ', 'ฬ': 'ลอ จุฬา',
+  'อ': 'ออ อ่าง', 'ฮ': 'ฮอ นกฮูก',
+};
+POOLS.thai = Object.keys(THAI_NAMES);
+// Plus questions from 0+0 to 9+9; the balloons carry the answers 0–18.
+POOLS.math = Array.from({ length: 19 }, (_, i) => String(i));
+// Minus questions are the plus facts in reverse (0−0 up to 18−9); the balloons carry 0–9.
+POOLS.minus = Array.from({ length: 10 }, (_, i) => String(i));
+const MATH_MODES = ['math', 'minus'];
+const isMath = () => MATH_MODES.includes(state.mode);
+const TH_COLORS = { red: 'แดง', orange: 'ส้ม', yellow: 'เหลือง', green: 'เขียว', blue: 'ฟ้า', purple: 'ม่วง', pink: 'ชมพู' };
+const TH_DIGITS = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+// 0–99 as Thai words, so the voice never has to guess how to read a digit.
+function thaiNumber(n) {
+  if (n < 10) return TH_DIGITS[n];
+  if (n >= 100) return String(n);
+  const tens = Math.floor(n / 10), ones = n % 10;
+  const t = tens === 1 ? 'สิบ' : tens === 2 ? 'ยี่สิบ' : TH_DIGITS[tens] + 'สิบ';
+  return t + (ones === 0 ? '' : ones === 1 ? 'เอ็ด' : TH_DIGITS[ones]);
+}
+// Modes that follow the English / ไทย switch. ABC is always English and ก–ฮ always Thai.
+const LANG_MODES = ['free', 'colors', 'numbers', 'math', 'minus'];
+const TH_PRAISE = ['เก่งมาก!', 'เยี่ยมเลย!', 'ถูกต้อง!', 'สุดยอด!', 'เก่งจัง!', 'เย้!'];
+// Letters that text-to-speech tends to mispronounce on their own.
+const SPOKEN = { A: 'ay' };
+const PRAISE = ['Yay!', 'Great job!', 'You did it!', 'Awesome!', 'Super!', 'Wow!', 'Nice popping!', 'Hooray!'];
+const HINT_AFTER_MS = 10000;
+const MAX_HEARTS = 3;
+const GAME_OVER_MS = 4000;
+
+const state = {
+  mode: 'menu',       // menu | free | colors | letters | numbers | thai | math | minus
+  question: null,     // math modes: [a, b] for "a + b" or "a − b"
+  target: null,
+  targetSince: 0,
+  revealed: false,
+  hearts: 3,
+  lang: 'en',         // en | th, from the menu switch
+  over: false,        // game-over screen is showing   // the target is only shown after tapping the prompt
+  stars: 0,
+  balloons: [],
+  particles: [],
+  lastSpawn: 0,
+};
+
+let W = innerWidth, H = innerHeight;
+addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
+
+/* ---------------- speech ---------------- */
+const voice = { en: null, th: null };
+function bestVoice(lang, preferred) {
+  const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
+  // On-device voices start speaking right away; network voices (e.g. Chrome's "Google ...") lag.
+  const local = all.filter(v => v.localService);
+  const voices = local.length ? local : all;
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+}
+function chooseVoice() {
+  if (!('speechSynthesis' in window)) return;
+  voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
+  voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+}
+if ('speechSynthesis' in window) {
+  chooseVoice();
+  speechSynthesis.onvoiceschanged = chooseVoice;
+}
+function say(text, lang = 'en') {
+  if (!('speechSynthesis' in window)) return;
+  // Cancelling when nothing is playing adds a noticeable pause before the next line in Safari.
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+  if (voice[lang]) u.voice = voice[lang];
+  u.rate = lang === 'th' ? 1.0 : 1.1;
+  u.pitch = 1.15;
+  speechSynthesis.speak(u);
+}
+const spoken = v => SPOKEN[v] || v;
+
+/* ---------------- sound ---------------- */
+let ac = null;
+function audio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ac = new AC({ latencyHint: 'interactive' });
+  }
+  if (ac.state !== 'running') ac.resume();
+  return ac;
+}
+let noiseBuf = null;
+function popSound() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  // noisy burst (built once, reused for every pop)
+  if (!noiseBuf) {
+    const len = Math.floor(a.sampleRate * 0.12);
+    noiseBuf = a.createBuffer(1, len, a.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  }
+  const src = a.createBufferSource(); src.buffer = noiseBuf;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.7;
+  const g = a.createGain(); g.gain.value = 0.9;
+  src.connect(bp).connect(g).connect(a.destination);
+  src.start(t);
+  // little thump
+  const o = a.createOscillator(); const og = a.createGain();
+  o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.1);
+  og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  o.connect(og).connect(a.destination); o.start(t); o.stop(t + 0.13);
+}
+function tone(freq, start, dur, type = 'triangle', vol = 0.25) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + start;
+  const o = a.createOscillator(); const g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function cheerSound(big) {
+  const notes = big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047];
+  notes.forEach((f, i) => tone(f, i * 0.1, 0.25));
+}
+function boopSound() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  const o = a.createOscillator(); const g = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.25);
+  g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.32);
+}
+
+/* ---------------- balloons ---------------- */
+const sky = $('#sky');
+const balloonWidth = () => Math.max(90, Math.min(140, Math.min(W, H) * 0.2));
+const maxBalloons = () => (W > 900 ? 8 : W > 600 ? 7 : 5);
+const isVisible = b => b.y > -b.h * 0.3;
+const speedFactor = () => 1 + Math.min(state.stars, 20) * 0.02;
+
+function distractor(pool) {
+  if (isMath() && Math.random() < 0.7) {
+    const n = Number(state.target) + pick([-3, -2, -1, 1, 2, 3]);
+    if (n >= 0 && n < pool.length) return String(n);
+  }
+  return pick(pool);
+}
+
+function spawn() {
+  const w = balloonWidth(), h = w * 1.9;
+  const pool = POOLS[state.mode];
+  let value = null;
+  if (pool && state.target) {
+    const targetShowing = state.balloons.some(b => b.value === state.target && isVisible(b));
+    if (!targetShowing || Math.random() < 0.35) value = state.target;
+    else do { value = distractor(pool); } while (value === state.target);
+  }
+  const color = state.mode === 'colors' ? COLORS.find(c => c.name === value) : pick(COLORS);
+
+  // Try not to stack a new balloon right on top of one that just launched.
+  let x, tries = 0;
+  do { x = Math.random() * (W - w); tries++; }
+  while (tries < 10 && state.balloons.some(b => b.y > H - h && Math.abs(b.x - x) < w * 0.9));
+
+  const el = document.createElement('div');
+  el.className = 'balloon';
+  el.style.setProperty('--w', w + 'px');
+  el.style.setProperty('--c', color.hex);
+  el.style.setProperty('--t', color.text);
+  const label = ['letters', 'numbers', 'thai', ...MATH_MODES].includes(state.mode) ? `<span class="label">${value}</span>` : '';
+  el.innerHTML = `<div class="inner" style="animation-delay:-${(Math.random() * 3).toFixed(2)}s">
+      <div class="body">${label}</div><div class="knot"></div><div class="string"></div></div>`;
+
+  const b = { el, x, y: H + 10, w, h, value, color, phase: Math.random() * 6.28,
+              speed: H / (8 + Math.random() * 3) * speedFactor(), cx: 0, cy: 0 };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); hit(b); });
+  sky.appendChild(el);
+  state.balloons.push(b);
+}
+
+function removeBalloon(b) {
+  const i = state.balloons.indexOf(b);
+  if (i >= 0) state.balloons.splice(i, 1);
+}
+
+function pop(b) {
+  removeBalloon(b);
+  popSound();
+  b.el.classList.add('popping');
+  setTimeout(() => b.el.remove(), 160);
+  burst(b.cx, b.cy, [b.color.hex], 12, 420, 10);
+}
+
+function hit(b) {
+  if (state.mode === 'menu' || state.over) return;
+  if (state.mode === 'free') {
+    pop(b);
+    talk(colorName(b.color.name));
+    return;
+  }
+  if (b.value === state.target) {
+    pop(b);
+    correct(b);
+  } else {
+    boopSound();
+    b.el.classList.remove('wiggle');
+    void b.el.offsetWidth; // restart the animation
+    b.el.classList.add('wiggle');
+    loseHeart();
+    if (state.hearts === 0) { gameOver(); return; }
+    if (isThai()) talk(`นั่นคือ ${valueName(b.value)} ${ask()}`);
+    else if (isMath()) talk(`That's ${b.value}. ${ask()}`);
+    else talk(`That's ${valueName(b.value)}. Find ${valueName(state.target)}!`);
+  }
+}
+
+/* ---------------- language ---------------- */
+const isThai = () => state.mode === 'thai' || (state.lang === 'th' && LANG_MODES.includes(state.mode));
+const talk = text => say(text, isThai() ? 'th' : 'en');
+
+function setLang(lang) {
+  state.lang = lang;
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  try { localStorage.setItem('balloonPopLang', lang); } catch (e) {}
+}
+
+function colorName(name) {
+  return isThai() ? 'สี' + TH_COLORS[name] : name;
+}
+
+// How the voice names a balloon's value in the current language.
+function valueName(v) {
+  if (state.mode === 'thai') return THAI_NAMES[v];
+  if (state.mode === 'colors') return colorName(v);
+  if (state.mode === 'numbers' || isMath()) return isThai() ? thaiNumber(Number(v)) : v;
+  return spoken(v);
+}
+
+/* ---------------- hearts ---------------- */
+function renderHearts() {
+  $('#hearts').innerHTML = Array.from({ length: MAX_HEARTS },
+    (_, i) => `<span class="${i < state.hearts ? '' : 'lost'}">❤️</span>`).join('');
+}
+
+function loseHeart() {
+  state.hearts = Math.max(0, state.hearts - 1);
+  renderHearts();
+  const lost = $('#hearts').children[state.hearts];
+  if (lost) lost.classList.add('breaking');
+}
+
+function gameOver() {
+  state.over = true;
+  const thai = isThai();
+  $('#gameover .title').textContent = thai ? 'จบเกม!' : 'Game Over!';
+  $('#finalStars').textContent = state.stars;
+  $('#gameover').hidden = false;
+  tone(392, 0, 0.3, 'triangle', 0.2); tone(330, 0.25, 0.3, 'triangle', 0.2); tone(262, 0.5, 0.5, 'triangle', 0.2);
+  if (thai) talk(`จบเกม! ได้ ${thaiNumber(state.stars)} ดาว เก่งมาก!`);
+  else talk(`Game over! You got ${state.stars} ${state.stars === 1 ? 'star' : 'stars'}. Great try!`);
+  state.overTimer = setTimeout(showMenu, GAME_OVER_MS);
+}
+
+/* ---------------- targets ---------------- */
+
+
+// What the voice asks for the current target.
+function ask() {
+  const th = isThai();
+  if (isMath()) {
+    const [a, b] = state.question;
+    const plus = state.mode === 'math';
+    return th ? `${thaiNumber(a)} ${plus ? 'บวก' : 'ลบ'} ${thaiNumber(b)} ได้เท่าไหร่`
+              : `What is ${a} ${plus ? 'plus' : 'minus'} ${b}?`;
+  }
+  const name = valueName(state.target);
+  if (state.mode === 'colors') return th ? `หาลูกโป่ง${name}` : `Pop the ${name} balloon!`;
+  if (state.mode === 'numbers') return th ? `หาเลข${name}` : `Pop the ${name}!`;
+  return th ? `หา ${name}` : `Pop the ${name}!`;
+}
+
+function newTarget() {
+  if (isMath()) {
+    const plus = state.mode === 'math';
+    let a, b;
+    do {
+      b = Math.floor(Math.random() * 10);
+      const c = Math.floor(Math.random() * 10);
+      a = plus ? c : b + c; // minus: a − b = c, so the answer is always 0–9
+    } while (state.question && a === state.question[0] && b === state.question[1]);
+    state.question = [a, b];
+    state.target = String(plus ? a + b : a - b);
+    state.targetSince = performance.now();
+    renderPrompt();
+    return;
+  }
+  const pool = POOLS[state.mode];
+  let t;
+  do { t = pick(pool); } while (t === state.target && pool.length > 1);
+  state.target = t;
+  state.targetSince = performance.now();
+  state.revealed = false;
+  renderPrompt();
+}
+
+function renderPrompt() {
+  const p = $('#prompt');
+  if (state.mode === 'free') {
+    p.innerHTML = `🔊 <span class="word">${isThai() ? 'ป๊อปให้หมดเลย!' : 'Pop them all!'}</span>`;
+  } else if (isMath()) {
+    // The question is always visible; only its answer is on the balloons.
+    p.innerHTML = `🔊 <span class="big">${state.question[0]} ${state.mode === 'math' ? '+' : '−'} ${state.question[1]} = <span class="hidden">?</span></span>`;
+  } else if (!state.revealed) {
+    p.innerHTML = `🔊 <span class="big hidden">?</span>`;
+  } else if (state.mode === 'colors') {
+    const c = COLORS.find(c => c.name === state.target);
+    p.innerHTML = `🔊 <span class="swatch" style="--c:${c.hex}"></span><span class="word" style="color:${c.hex === '#ffd93d' ? '#d9a800' : c.hex}">${colorName(c.name)}</span>`;
+  } else if (state.mode === 'thai') {
+    p.innerHTML = `🔊 <span class="big">${state.target}</span><span class="word">${THAI_NAMES[state.target].split(' ')[1]}</span>`;
+  } else {
+    p.innerHTML = `🔊 <span class="big">${state.target}</span>`;
+  }
+}
+
+function announce() {
+  if (state.mode === 'free') talk(isThai() ? 'ป๊อปลูกโป่งให้หมดเลย!' : 'Pop all the balloons!');
+  else talk(ask());
+}
+
+function correct(b) {
+  state.stars++;
+  flyStar(b.cx, b.cy);
+  newTarget();
+  if (state.stars % 5 === 0) {
+    cheerSound(true);
+    confettiRain();
+    if (isThai()) talk(`เย้! ได้ ${thaiNumber(state.stars)} ดาวแล้ว! ${ask()}`);
+    else talk(`Hooray! ${state.stars} stars! ${ask()}`);
+  } else {
+    cheerSound(false);
+    burst(b.cx, b.cy, COLORS.map(c => c.hex), 30, 650, 9);
+    if (isThai()) talk(`${pick(TH_PRAISE)} ${ask()}`);
+    else talk(`${pick(PRAISE)} ${ask()}`);
+  }
+}
+
+/* ---------------- particles & stars ---------------- */
+function particle(x, y, vx, vy, color, size, life, gravity) {
+  const el = document.createElement('div');
+  el.className = 'particle';
+  el.style.width = size + 'px';
+  el.style.height = size * (0.6 + Math.random() * 0.8) + 'px';
+  el.style.background = color;
+  el.style.borderRadius = Math.random() < 0.5 ? '50%' : '3px';
+  document.body.appendChild(el);
+  state.particles.push({ el, x, y, vx, vy, rot: Math.random() * 360, vr: (Math.random() - 0.5) * 720,
+                         life, maxLife: life, gravity });
+}
+function burst(x, y, colors, n, speed, size) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.6);
+    particle(x, y, Math.cos(a) * s, Math.sin(a) * s - 150, pick(colors), size, 0.8 + Math.random() * 0.5, 900);
+  }
+}
+function confettiRain() {
+  const colors = COLORS.map(c => c.hex);
+  for (let i = 0; i < 120; i++) {
+    particle(Math.random() * W, -20 - Math.random() * 200, (Math.random() - 0.5) * 200, 100 + Math.random() * 200,
+             pick(colors), 10 + Math.random() * 6, 2.5 + Math.random(), 250);
+  }
+}
+function flyStar(x, y) {
+  const s = document.createElement('div');
+  s.className = 'flystar';
+  s.textContent = '⭐';
+  s.style.transform = `translate(${x - 22}px, ${y - 22}px) scale(1.6)`;
+  document.body.appendChild(s);
+  const r = $('#stars').getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    s.style.transform = `translate(${r.left + 10}px, ${r.top + 12}px) scale(.8)`;
+  }));
+  setTimeout(() => {
+    s.remove();
+    $('#starCount').textContent = state.stars;
+    const chip = $('#stars');
+    chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump');
+  }, 760);
+}
+
+/* ---------------- game loop ---------------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const t = now / 1000;
+
+  const interval = state.mode === 'menu' ? 1500 : 1100;
+  const needTarget = state.target && !state.balloons.some(b => b.value === state.target && isVisible(b));
+  if ((now - state.lastSpawn > interval && state.balloons.length < maxBalloons()) ||
+      (needTarget && now - state.lastSpawn > 400)) {
+    spawn();
+    state.lastSpawn = now;
+  }
+
+  const hinting = state.target && now - state.targetSince > HINT_AFTER_MS;
+  for (let i = state.balloons.length - 1; i >= 0; i--) {
+    const b = state.balloons[i];
+    b.y -= b.speed * dt;
+    const x = b.x + Math.sin(t * 0.9 + b.phase) * 14;
+    b.el.style.transform = `translate(${x}px, ${b.y}px)`;
+    b.cx = x + b.w / 2;
+    b.cy = b.y + b.w * 0.6;
+    b.el.classList.toggle('hint', !!hinting && b.value === state.target);
+    if (b.y < -b.h) { b.el.remove(); state.balloons.splice(i, 1); }
+  }
+
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.vy += p.gravity * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    p.life -= dt;
+    p.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg)`;
+    p.el.style.opacity = Math.min(1, p.life / p.maxLife * 2);
+    if (p.life <= 0 || p.y > H + 40) { p.el.remove(); state.particles.splice(i, 1); }
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- screens ---------------- */
+const MODE_NAMES = { free: 'Pop!', colors: 'Colors!', letters: 'A B C!', numbers: 'One two three!' };
+
+function clearBalloons() {
+  state.balloons.forEach(b => b.el.remove());
+  state.balloons = [];
+}
+
+function startMode(mode) {
+  audio(); // unlock audio on the first tap
+  clearBalloons();
+  state.mode = mode;
+  state.stars = 0;
+  state.target = null;
+  state.question = null;
+  state.hearts = MAX_HEARTS;
+  state.over = false;
+  renderHearts();
+  $('#starCount').textContent = '0';
+  $('#menu').hidden = true;
+  $('#hud').hidden = false;
+  $('#stars').hidden = mode === 'free';
+  $('#hearts').hidden = mode === 'free';
+  if (mode === 'free') renderPrompt();
+  else newTarget();
+  state.lastSpawn = 0;
+  announce();
+}
+
+function showMenu() {
+  clearTimeout(state.overTimer);
+  state.over = false;
+  $('#gameover').hidden = true;
+  clearBalloons();
+  state.mode = 'menu';
+  state.target = null;
+  $('#hud').hidden = true;
+  $('#menu').hidden = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+document.querySelectorAll('.mode').forEach(btn => {
+  btn.addEventListener('click', () => startMode(btn.dataset.mode));
+});
+document.querySelectorAll('#lang button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setLang(btn.dataset.lang);
+    say(btn.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', btn.dataset.lang);
+  });
+});
+let savedLang = 'en';
+try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+setLang(savedLang);
+$('#home').addEventListener('click', showMenu);
+$('#gameover').addEventListener('click', showMenu);
+$('#prompt').addEventListener('click', () => {
+  state.revealed = true;
+  renderPrompt();
+  announce();
+});
+</script>
+</body>
+</html>

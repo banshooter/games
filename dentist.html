@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Little Dentist</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 35%, #eafcff 0%, #c4ecf5 60%, #a6dfec 100%);
+    color: #3a3a5a;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; color: inherit; }
+
+  /* ---------- game screen ---------- */
+  #game { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #topbar {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 0;
+  }
+  .chip {
+    background: rgba(255,255,255,.94); border-radius: 999px; box-shadow: 0 4px 0 rgba(0,0,0,.12);
+    height: 64px; min-width: 64px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 30px; font-weight: 900; padding: 0 18px;
+  }
+  #home { width: 64px; padding: 0; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  #face { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  #tray {
+    position: relative; z-index: 2;
+    display: flex; justify-content: center; gap: clamp(6px, 1.8vw, 16px);
+    padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+  .tool {
+    width: clamp(50px, 13vw, 92px); height: clamp(50px, 13vw, 92px); border-radius: 26%;
+    background: #fff; box-shadow: 0 6px 0 #8ccbdb; padding: clamp(6px, 1.4vw, 12px);
+    display: flex; align-items: center; justify-content: center; transition: transform .12s, background .12s;
+  }
+  .tool svg { width: 100%; height: 100%; overflow: visible; }
+  .tool.on { background: #fff6c4; box-shadow: 0 6px 0 #f0b400, 0 0 0 4px #ffd93d; transform: translateY(-8px); }
+  .tool.hint { animation: hop .8s ease-in-out infinite; }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px) rotate(-8deg); } }
+
+  #cursor { position: fixed; left: 0; top: 0; width: 120px; height: 120px; pointer-events: none; z-index: 20; }
+  #cursor svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 4px rgba(0,0,0,.25)); }
+
+  /* ---------- face parts ---------- */
+  .eye-open { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  .eye-happy, .eye-ouch { display: none; }
+  svg.happy .eye-open, svg.ouch .eye-open { display: none; }
+  svg.happy .eye-happy { display: inline; }
+  svg.ouch:not(.happy) .eye-ouch { display: inline; }
+
+  .germ { animation: wobble 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes wobble { from { transform: rotate(-12deg) scale(1); } to { transform: rotate(12deg) scale(1.1); } }
+  .plucked { animation: pluck .7s ease-in forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes pluck { to { transform: translate(0, -300px) rotate(220deg) scale(.3); opacity: 0; } }
+  .star { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .star.on { animation: star-in .7s ease-out forwards; }
+  @keyframes star-in {
+    0% { opacity: 0; transform: scale(0) rotate(0); }
+    60% { opacity: 1; transform: scale(1.5) rotate(40deg); }
+    100% { opacity: .95; transform: scale(1) rotate(45deg); }
+  }
+  svg.happy .star { animation: star-shine 1s ease-in-out infinite alternate; }
+  @keyframes star-shine { from { opacity: .6; transform: scale(.8) rotate(0); } to { opacity: 1; transform: scale(1.3) rotate(45deg); } }
+
+  .particle { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 45; will-change: transform, opacity; }
+
+  /* ---------- menu ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center;
+    justify-content: safe center; gap: 3vh; padding: 16px; overflow-y: auto; touch-action: pan-y;
+    background: radial-gradient(circle at 50% 35%, #eafcff 0%, #c4ecf5 60%, #a6dfec 100%);
+  }
+  .overlay h1 {
+    margin: 0; font-size: clamp(40px, 9vw, 92px); color: #fff; text-align: center; line-height: 1.1;
+    text-shadow: 0 5px 0 #4fb3cf, 0 10px 0 rgba(0,0,0,.1);
+  }
+  #subtitle { margin: -1vh 0 0; font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: #2a8fad; }
+  #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; }
+  #lang button.on { background: #fff; color: #2a8fad; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .patients { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; max-width: 980px; }
+  .patient {
+    width: 170px; background: #fff; border-radius: 30px; padding: 12px 10px 14px; box-shadow: 0 8px 0 #8ccbdb;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 26px; font-weight: 900;
+  }
+  .patient:active { transform: translateY(6px); box-shadow: 0 2px 0 #8ccbdb; }
+  .patient svg { width: 120px; height: 120px; }
+  .patient .count { font-size: 18px; color: #8a8aa8; min-height: 22px; }
+  @media (max-width: 640px) {
+    .patient { width: calc(50% - 9px); max-width: 170px; font-size: 22px; }
+    .patient svg { width: 96px; height: 96px; }
+  }
+
+  /* ---------- finished card ---------- */
+  #done { background: rgba(40, 80, 100, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); z-index: 40; }
+  #done .card {
+    background: #fff; border-radius: 40px; padding: 26px 40px 30px; text-align: center; box-shadow: 0 10px 0 #4fb3cf;
+    display: flex; flex-direction: column; align-items: center; gap: 12px; animation: bounce-in .5s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  #done svg { width: 170px; height: 170px; }
+  #doneTitle { font-size: clamp(30px, 6vw, 48px); font-weight: 900; color: #2a8fad; }
+  #done .buttons { display: flex; gap: 14px; }
+  #done .buttons button {
+    border-radius: 999px; padding: 14px 28px; font-size: 30px; font-weight: 900; background: #ffd93d; box-shadow: 0 6px 0 #e0a800;
+  }
+  #done .buttons button:active { transform: translateY(4px); box-shadow: 0 2px 0 #e0a800; }
+  #done .buttons #doneHome { background: #e8f7fb; box-shadow: 0 6px 0 #8ccbdb; }
+  @keyframes bounce-in { from { transform: scale(.3); opacity: 0; } }
+</style>
+</head>
+<body>
+  <div id="game">
+    <div id="topbar">
+      <button id="home" class="chip" aria-label="Home">🏠</button>
+      <button id="talk" class="chip" aria-label="Say it again">🔊 <span id="patientName"></span></button>
+      <div class="chip">⭐ <span id="helped">0</span></div>
+    </div>
+    <div id="stage">
+      <svg id="face" viewBox="0 -60 1000 780" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div id="tray"></div>
+  </div>
+  <div id="cursor" hidden></div>
+
+  <div id="menu" class="overlay">
+    <h1>🦷 Little Dentist</h1>
+    <p id="subtitle"></p>
+    <div id="lang" role="group" aria-label="Language">
+      <button data-lang="en">English</button>
+      <button data-lang="th">ไทย</button>
+    </div>
+    <div class="patients" id="patients"></div>
+  </div>
+
+  <div id="done" class="overlay" hidden>
+    <div class="card">
+      <svg id="doneFace" class="happy" viewBox="0 -260 1000 1130"></svg>
+      <div id="doneTitle"></div>
+      <div class="buttons">
+        <button id="doneHome" aria-label="Home">🏠</button>
+        <button id="next"></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------------- content ---------------- */
+const PATIENTS = [
+  { id: 'bunny', en: 'Bunny', th: 'กระต่าย', color: '#fdf0f5', dark: '#e3aec3', inner: '#ffc2d4', ears: 'bunny', nose: 'tri', noseColor: '#ff8fab' },
+  { id: 'bear',  en: 'Bear',  th: 'หมี',     color: '#c98d5c', dark: '#96602f', inner: '#f0c49d', ears: 'round', nose: 'bear', noseColor: '#5b3a1e' },
+  { id: 'kitty', en: 'Kitty', th: 'แมว',     color: '#ffb867', dark: '#dd8628', inner: '#ffdcae', ears: 'cat',   nose: 'tri', noseColor: '#ff7b9c', whiskers: true },
+  { id: 'hippo', en: 'Hippo', th: 'ฮิปโป',   color: '#b9a5e8', dark: '#8b72cc', inner: '#e3d8ff', ears: 'small', nose: 'nostrils', noseColor: '#7059b0' },
+  { id: 'dino',  en: 'Dino',  th: 'ไดโน',    color: '#86d98f', dark: '#4aa857', inner: '#c9f5cd', ears: 'spikes', nose: 'nostrils', noseColor: '#3d8a48' },
+];
+
+// Every tool is drawn upright with its working tip at the bottom (32, 62), then tilted.
+const TOOL_ART = {
+  tweezers: `<path d="M32 0 L21 40 L30 62" fill="none" stroke="#90a4ae" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+             <path d="M32 0 L43 40 L34 62" fill="none" stroke="#b0bec5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+             <circle cx="32" cy="2" r="5" fill="#78909c"/>`,
+  vacuum:   `<rect x="26" y="-6" width="12" height="42" rx="5" fill="#b0bec5"/>
+             <rect x="26" y="6" width="12" height="7" fill="#ffca28"/>
+             <path d="M23 36 H41 L37 60 H27 Z" fill="#78909c"/>
+             <ellipse cx="32" cy="60" rx="6" ry="2.5" fill="#37474f"/>`,
+  brush:    `<rect x="28" y="-6" width="8" height="46" rx="4" fill="#4fc3f7"/>
+             <rect x="26" y="36" width="12" height="26" rx="5" fill="#29b6f6"/>
+             <rect x="14" y="39" width="13" height="21" rx="3" fill="#fff" stroke="#8fd3ef" stroke-width="2"/>
+             <path d="M16 44h9M16 49h9M16 54h9" stroke="#8fd3ef" stroke-width="2"/>`,
+  water:    `<rect x="23" y="-2" width="18" height="38" rx="7" fill="#4fc3f7"/>
+             <rect x="19" y="3" width="26" height="6" rx="3" fill="#0288d1"/>
+             <rect x="29" y="36" width="6" height="18" rx="2" fill="#90a4ae"/>
+             <path d="M32 53 C27 60 27 65 32 65 C37 65 37 60 32 53Z" fill="#29b6f6"/>`,
+  drill:    `<rect x="25" y="-6" width="14" height="48" rx="7" fill="#eceff1" stroke="#90a4ae" stroke-width="2"/>
+             <rect x="25" y="8" width="14" height="6" fill="#66bb6a"/>
+             <rect x="28" y="40" width="8" height="10" rx="2" fill="#b0bec5"/>
+             <path d="M32 50 V61" stroke="#607d8b" stroke-width="4" stroke-linecap="round"/>
+             <circle cx="32" cy="62" r="3.5" fill="#ffd54f"/>`,
+  filler:   `<rect x="22" y="-4" width="20" height="38" rx="5" fill="#fff" stroke="#ba68c8" stroke-width="3"/>
+             <path d="M22 5h20" stroke="#ba68c8" stroke-width="3"/>
+             <path d="M25 34 H39 L35 52 H29 Z" fill="#ba68c8"/>
+             <circle cx="32" cy="58" r="6" fill="#fff" stroke="#e1bee7" stroke-width="2"/>`,
+};
+const toolSVG = id => `<svg viewBox="0 0 64 64"><g transform="rotate(40 32 32)">${TOOL_ART[id]}</g></svg>`;
+// Where the tilted tip lands inside the 64×64 icon, as a fraction of its size.
+const TIP = { x: 12.7 / 64, y: 55 / 64 };
+
+const TOOLS = [
+  { id: 'tweezers', en: 'Tweezers',    th: 'ที่คีบ' },
+  { id: 'vacuum',   en: 'Germ vacuum', th: 'เครื่องดูด' },
+  { id: 'brush',    en: 'Toothbrush',  th: 'แปรงสีฟัน' },
+  { id: 'water',    en: 'Water spray', th: 'ที่ฉีดน้ำ' },
+  { id: 'drill',    en: 'Drill',       th: 'หัวกรอ' },
+  { id: 'filler',   en: 'Filler',      th: 'ที่อุดฟัน' },
+];
+
+// Jobs in the order the voice suggests them, and the tool each one needs.
+const TASKS = ['food', 'germs', 'dirt', 'foam', 'drill', 'fill'];
+const TOOL_FOR = { food: 'tweezers', germs: 'vacuum', dirt: 'brush', foam: 'water', drill: 'drill', fill: 'filler' };
+const TASK_FOR = Object.fromEntries(Object.entries(TOOL_FOR).map(([k, v]) => [v, k]));
+
+const LINES = {
+  food:    { en: 'Food is stuck! Pull it out with the tweezers!', th: 'มีเศษอาหารติดอยู่ ใช้ที่คีบคีบออกนะ!' },
+  germs:   { en: 'Yuck, germs! Suck them up with the vacuum!',    th: 'มีเชื้อโรค! ใช้เครื่องดูดดูดออกเลย!' },
+  dirt:    { en: 'Dirty teeth! Scrub them with the toothbrush!',  th: 'ฟันสกปรก ใช้แปรงสีฟันแปรงให้สะอาดเลย!' },
+  foam:    { en: 'Rinse the bubbles away with water!',            th: 'ฉีดน้ำล้างฟองออกนะ!' },
+  drill:   { en: 'There is a hole! Use the drill!',               th: 'ฟันผุเป็นรู ใช้หัวกรอกรอเลย!' },
+  fill:    { en: 'Now fill the hole with the filler!',            th: 'ใช้ที่อุดฟันอุดรูให้เรียบร้อย!' },
+  drillFirst: { en: 'Drill the hole first!',                      th: 'ต้องกรอก่อนนะ!' },
+  pickTool:   { en: 'Pick a tool first!',                         th: 'เลือกเครื่องมือก่อนนะ!' },
+  subtitle:   { en: 'Who needs help today?',                      th: 'คุณหมอฟันตัวน้อย วันนี้ใครปวดฟันนะ?' },
+  doneTitle:  { en: 'Great job, doctor!',                         th: 'เก่งมากคุณหมอ!' },
+  next:       { en: 'Next ▶',                                     th: 'ต่อไป ▶' },
+};
+const PRAISE = { en: ['Great job, doctor!', 'Awesome!', 'That feels better!', 'Wow, thank you!'],
+                 th: ['เก่งมากคุณหมอ!', 'เยี่ยมเลย!', 'ค่อยยังชั่วหน่อย!', 'ขอบคุณนะ!'] };
+const hello = p => state.lang === 'th'
+  ? `สวัสดี ฉันชื่อ${p.th} คุณหมอช่วยดูฟันให้หน่อยนะ!`
+  : `Hi, I'm ${p.en}! My teeth need help, doctor!`;
+const thanks = () => state.lang === 'th' ? 'ขอบคุณนะคุณหมอ ฟันสะอาดวิ้งๆ เลย!' : 'Thank you, doctor! My teeth are sparkly clean!';
+const line = key => LINES[key][state.lang];
+
+/* ---------------- state ---------------- */
+const state = {
+  lang: 'en',
+  patient: 0,
+  playing: false,
+  tool: null,
+  teeth: [], germs: [], food: [],
+  particles: [],
+  pressing: false,
+  P: { x: 0, y: 0 },        // pointer in face coordinates
+  moved: 0,                 // distance moved since the last frame, in face units
+  pressDidSomething: false,
+  lastProgress: 0,
+  lastHintAt: 0,
+  remaining: {},
+};
+
+let stickers = {};
+try { stickers = JSON.parse(localStorage.getItem('dentistStickers')) || {}; } catch (e) {}
+const totalHelped = () => Object.values(stickers).reduce((a, b) => a + b, 0);
+
+/* ---------------- speech ---------------- */
+const voice = { en: null, th: null };
+function bestVoice(lang, preferred) {
+  const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
+  const local = all.filter(v => v.localService);
+  const voices = local.length ? local : all;
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+}
+function chooseVoice() {
+  if (!('speechSynthesis' in window)) return;
+  voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
+  voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+}
+if ('speechSynthesis' in window) {
+  chooseVoice();
+  speechSynthesis.onvoiceschanged = chooseVoice;
+}
+function say(text, lang = state.lang) {
+  if (!('speechSynthesis' in window)) return;
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+  if (voice[lang]) u.voice = voice[lang];
+  u.rate = lang === 'th' ? 1.0 : 1.1;
+  u.pitch = 1.2;
+  speechSynthesis.speak(u);
+}
+
+/* ---------------- sound ---------------- */
+let ac = null, noiseBuf = null, loop = null;
+function audio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ac = new AC({ latencyHint: 'interactive' });
+  }
+  if (ac.state !== 'running') ac.resume();
+  return ac;
+}
+function noise(a) {
+  if (!noiseBuf) {
+    noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+function sweep(f0, f1, dur, type = 'sine', vol = 0.25, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+const pluckSound  = () => sweep(700, 1500, 0.14, 'triangle', 0.3);
+const slurpSound  = () => sweep(250, 1300, 0.28, 'sine', 0.3);
+const squishSound = () => { sweep(260, 520, 0.16, 'triangle', 0.3); sweep(700, 1000, 0.1, 'sine', 0.12, 0.08); };
+const clunkSound  = () => sweep(900, 300, 0.12, 'square', 0.08);
+const dingSound   = () => { sweep(1568, 1568, 0.3, 'sine', 0.15); sweep(2093, 2093, 0.4, 'sine', 0.12, 0.08); };
+const cheerSound  = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => sweep(f, f, 0.25, 'triangle', 0.22, i * 0.1));
+
+// A sound that keeps going while a tool is held down.
+function startLoop(tool) {
+  stopLoop();
+  const a = audio(); if (!a) return;
+  const out = a.createGain(); out.gain.value = 0; out.connect(a.destination);
+  const nodes = [];
+  const src = () => { const s = a.createBufferSource(); s.buffer = noise(a); s.loop = true; nodes.push(s); return s; };
+  const osc = (type, f) => { const o = a.createOscillator(); o.type = type; o.frequency.value = f; nodes.push(o); return o; };
+  const filt = (type, f, q = 1) => { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = v => { const g = a.createGain(); g.gain.value = v; return g; };
+  let level;
+  if (tool === 'brush') {
+    src().connect(filt('bandpass', 3200, 0.8)).connect(out);
+    level = 0; // follows how fast she scrubs
+  } else if (tool === 'water') {
+    src().connect(filt('highpass', 2500)).connect(out);
+    level = 0.12;
+  } else if (tool === 'vacuum') {
+    src().connect(filt('lowpass', 700)).connect(out);
+    osc('sawtooth', 95).connect(filt('lowpass', 400)).connect(gain(0.3)).connect(out);
+    level = 0.3;
+  } else if (tool === 'drill') {
+    const o = osc('square', 560);
+    osc('sine', 28).connect(gain(25)).connect(o.frequency);
+    o.connect(filt('lowpass', 2200)).connect(gain(0.25)).connect(out);
+    level = 0.12;
+  } else {
+    return;
+  }
+  nodes.forEach(n => n.start());
+  out.gain.setTargetAtTime(level, a.currentTime, 0.02);
+  loop = { out, nodes };
+}
+function loopLevel(v) { if (loop) loop.out.gain.setTargetAtTime(v, ac.currentTime, 0.03); }
+function stopLoop() {
+  if (!loop) return;
+  const { out, nodes } = loop;
+  loop = null;
+  out.gain.setTargetAtTime(0, ac.currentTime, 0.03);
+  nodes.forEach(n => n.stop(ac.currentTime + 0.25));
+}
+
+/* ---------------- drawing the patient ---------------- */
+const MOUTH = { cx: 500, cy: 440, rx: 360, ry: 220 };
+const edgeY = (x, top) => MOUTH.cy + (top ? -1 : 1) * MOUTH.ry * Math.sqrt(Math.max(0, 1 - ((x - MOUTH.cx) / MOUTH.rx) ** 2));
+
+function earsSVG(p) {
+  const c = p.color, i = p.inner, d = p.dark;
+  switch (p.ears) {
+    case 'bunny': return `
+      <g transform="rotate(-10 360 -70)"><ellipse cx="360" cy="-70" rx="72" ry="200" fill="${c}" stroke="${d}" stroke-width="6"/><ellipse cx="360" cy="-60" rx="36" ry="150" fill="${i}"/></g>
+      <g transform="rotate(10 640 -70)"><ellipse cx="640" cy="-70" rx="72" ry="200" fill="${c}" stroke="${d}" stroke-width="6"/><ellipse cx="640" cy="-60" rx="36" ry="150" fill="${i}"/></g>`;
+    case 'round': return `
+      <circle cx="185" cy="70" r="115" fill="${c}"/><circle cx="185" cy="70" r="62" fill="${i}"/>
+      <circle cx="815" cy="70" r="115" fill="${c}"/><circle cx="815" cy="70" r="62" fill="${i}"/>`;
+    case 'cat': return `
+      <path d="M150,230 L215,-60 L410,60 Z" fill="${c}" stroke="${c}" stroke-width="30" stroke-linejoin="round"/>
+      <path d="M205,170 L235,20 L335,75 Z" fill="${i}" stroke="${i}" stroke-width="16" stroke-linejoin="round"/>
+      <path d="M850,230 L785,-60 L590,60 Z" fill="${c}" stroke="${c}" stroke-width="30" stroke-linejoin="round"/>
+      <path d="M795,170 L765,20 L665,75 Z" fill="${i}" stroke="${i}" stroke-width="16" stroke-linejoin="round"/>`;
+    case 'small': return `
+      <ellipse cx="230" cy="50" rx="72" ry="56" fill="${c}"/><ellipse cx="230" cy="50" rx="38" ry="28" fill="${i}"/>
+      <ellipse cx="770" cy="50" rx="72" ry="56" fill="${c}"/><ellipse cx="770" cy="50" rx="38" ry="28" fill="${i}"/>`;
+    case 'spikes': return [300, 400, 500, 600, 700]
+      .map(x => `<path d="M${x - 48},70 L${x},-55 L${x + 48},70 Z" fill="${d}" stroke="${d}" stroke-width="14" stroke-linejoin="round"/>`).join('');
+  }
+  return '';
+}
+
+function eyesSVG() {
+  const eye = x => `
+    <g class="eye-open"><ellipse cx="${x}" cy="105" rx="34" ry="42" fill="#2d2a3e"/>
+      <circle cx="${x + 12}" cy="90" r="12" fill="#fff"/><circle cx="${x - 9}" cy="122" r="5" fill="#fff"/></g>
+    <path class="eye-happy" d="M${x - 36},118 Q${x},74 ${x + 36},118" fill="none" stroke="#2d2a3e" stroke-width="14" stroke-linecap="round"/>`;
+  return eye(330) + eye(670) + `
+    <path class="eye-ouch" d="M298,84 L360,106 L298,128" fill="none" stroke="#2d2a3e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="eye-ouch" d="M702,84 L640,106 L702,128" fill="none" stroke="#2d2a3e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function noseSVG(p) {
+  if (p.nose === 'tri') return `<path d="M474,160 Q500,152 526,160 Q514,192 500,194 Q486,192 474,160Z" fill="${p.noseColor}"/>`;
+  if (p.nose === 'bear') return `<ellipse cx="500" cy="175" rx="38" ry="25" fill="${p.noseColor}"/><ellipse cx="488" cy="167" rx="11" ry="6" fill="#fff" opacity=".5"/>`;
+  return `<ellipse cx="468" cy="178" rx="11" ry="15" fill="${p.noseColor}"/><ellipse cx="532" cy="178" rx="11" ry="15" fill="${p.noseColor}"/>`;
+}
+
+// The head without its open mouth. `closed` adds a smile for the small pictures.
+function headSVG(p, closed) {
+  const whiskers = p.whiskers ? `
+    <g stroke="${p.dark}" stroke-width="7" stroke-linecap="round">
+      <path d="M150,200 L270,222"/><path d="M140,250 L265,250"/>
+      <path d="M850,200 L730,222"/><path d="M860,250 L735,250"/>
+    </g>` : '';
+  const smile = closed ? `
+    <path d="M360,300 Q500,440 640,300 Q500,360 360,300Z" fill="#5c1426" stroke="${p.dark}" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M420,318 Q500,346 580,318 L575,334 Q500,358 425,334Z" fill="#fff"/>` : '';
+  return `
+    ${earsSVG(p)}
+    <ellipse cx="500" cy="430" rx="470" ry="430" fill="${p.color}"/>
+    <ellipse cx="215" cy="215" rx="58" ry="32" fill="#ff8fab" opacity=".45"/>
+    <ellipse cx="785" cy="215" rx="58" ry="32" fill="#ff8fab" opacity=".45"/>
+    ${eyesSVG()}${noseSVG(p)}${whiskers}${smile}`;
+}
+
+function el(tag, attrs = {}, html = '') {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (html) e.innerHTML = html;
+  return e;
+}
+
+const STAR = 'M0,-20 Q4,-4 20,0 Q4,4 0,20 Q-4,4 -20,0 Q-4,-4 0,-20Z';
+
+function buildTeeth() {
+  const teeth = [];
+  const xs = [255, 353, 451, 549, 647, 745], w = 86;
+  for (const top of [true, false]) {
+    xs.forEach((cx, i) => {
+      const e = edgeY(cx, top);
+      const x0 = cx - w / 2, h = top ? 130 : 120;
+      const y0 = top ? e + 8 : e - 8 - h;
+      // The part of the tooth that shows below (or above) the gum.
+      const vis = top ? { x0, x1: x0 + w, y0: e + 36, y1: e + 138 } : { x0, x1: x0 + w, y0: e - 128, y1: e - 36 };
+      teeth.push({ top, i, cx, x0, y0, w, h, vis, dirt: 0, foam: 0, cavity: null, sparkled: true });
+    });
+  }
+  return teeth;
+}
+
+function toothMarkup(t) {
+  const { x0, y0, w, h, vis } = t;
+  const spots = Array.from({ length: 4 }, () =>
+    `<ellipse cx="${rand(x0 + 18, x0 + w - 18)}" cy="${rand(vis.y0 + 14, vis.y1 - 14)}" rx="${rand(14, 24)}" ry="${rand(10, 17)}" fill="${pick(['#d9b04a', '#c99a3a', '#b98a30'])}"/>`).join('');
+  const bubbles = Array.from({ length: 8 }, () =>
+    `<circle cx="${rand(x0 + 10, x0 + w - 10)}" cy="${rand(vis.y0 + 6, vis.y1 - 6)}" r="${rand(9, 17)}" fill="#fff" stroke="#cde9f7" stroke-width="2"/>`).join('');
+  const sx = x0 + w - 22, sy = t.top ? vis.y0 + 18 : vis.y0 + 16;
+  return `
+    <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="28" fill="url(#toothGrad)" stroke="#e4dac4" stroke-width="3"/>
+    <g class="dirt" opacity="0"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="28" fill="#e8d27a" opacity=".55"/>${spots}</g>
+    <g class="cavity"></g>
+    <g class="foam" opacity="0">${bubbles}</g>
+    <g transform="translate(${sx},${sy})"><path class="star" d="${STAR}" fill="#fff59d" stroke="#ffd54f" stroke-width="2"/></g>`;
+}
+
+function cavityMarkup(c) {
+  if (c.state === 'decay') {
+    const k = 1 - c.progress * 0.6;
+    return `<circle cx="${c.x}" cy="${c.y}" r="${26 * k + 4}" fill="#b8894a" opacity=".55"/>
+            <circle cx="${c.x}" cy="${c.y}" r="18" fill="#4a2c17"/><circle cx="${c.x - 3}" cy="${c.y + 2}" r="10" fill="#26140a"/>`;
+  }
+  if (c.state === 'drilled') {
+    return `<circle cx="${c.x}" cy="${c.y}" r="19" fill="#d7cfc2" stroke="#a89d8c" stroke-width="4"/>
+            <circle cx="${c.x + 3}" cy="${c.y + 3}" r="10" fill="#b9ae9c"/>`;
+  }
+  return `<circle cx="${c.x}" cy="${c.y}" r="19" fill="#ffffff" stroke="#bfe6ff" stroke-width="4"/>
+          <path d="M${c.x - 7},${c.y - 6} q4,-5 9,-4" stroke="#bfe6ff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+}
+
+function germMarkup() {
+  const spikes = Array.from({ length: 8 }, (_, k) => {
+    const a = k / 8 * Math.PI * 2;
+    return `<circle cx="${Math.cos(a) * 28}" cy="${Math.sin(a) * 28}" r="8" fill="#6fcf4a"/>`;
+  }).join('');
+  const color = pick(['#8be05a', '#a0e25a', '#6fd6a0']);
+  return `<g class="germ" style="animation-delay:-${rand(0, 1).toFixed(2)}s">
+    ${spikes}<circle r="27" fill="${color}" stroke="#4fae3a" stroke-width="4"/>
+    <circle cx="-10" cy="-5" r="8" fill="#fff"/><circle cx="10" cy="-5" r="8" fill="#fff"/>
+    <circle cx="-8" cy="-3" r="4" fill="#222"/><circle cx="12" cy="-3" r="4" fill="#222"/>
+    <path d="M-18,-16 L-4,-12 M18,-16 L4,-12" stroke="#2f6b21" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-9,9 Q0,17 9,9" stroke="#2f6b21" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+}
+
+function foodMarkup() {
+  switch (pick(['candy', 'broccoli', 'cookie'])) {
+    case 'candy': return `<g class="bit"><path d="M-34,-12 L-18,0 L-34,12Z M34,-12 L18,0 L34,12Z" fill="#ff9ed1"/>
+      <circle r="21" fill="#ff5fa8"/><path d="M-10,-8 Q0,-18 10,-6 Q14,6 0,8 Q-8,8 -6,0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+    case 'broccoli': return `<g class="bit"><rect x="-7" y="0" width="14" height="26" rx="5" fill="#9ccc65"/>
+      <circle cx="-12" cy="-6" r="14" fill="#43a047"/><circle cx="12" cy="-6" r="14" fill="#43a047"/><circle cx="0" cy="-17" r="15" fill="#4caf50"/></g>`;
+    default: return `<g class="bit"><circle r="22" fill="#d39b5a" stroke="#a86f32" stroke-width="3"/>
+      <circle cx="-8" cy="-6" r="4" fill="#5b3a1e"/><circle cx="7" cy="-9" r="3.5" fill="#5b3a1e"/><circle cx="4" cy="8" r="4" fill="#5b3a1e"/></g>`;
+  }
+}
+
+function drawPatient() {
+  const p = PATIENTS[state.patient];
+  const svg = $('#face');
+  svg.setAttribute('class', '');
+  svg.innerHTML = `
+    <defs>
+      <clipPath id="mouthClip"><ellipse cx="${MOUTH.cx}" cy="${MOUTH.cy}" rx="${MOUTH.rx}" ry="${MOUTH.ry}"/></clipPath>
+      <linearGradient id="toothGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1ece0"/></linearGradient>
+    </defs>
+    ${headSVG(p, false)}
+    <ellipse cx="${MOUTH.cx}" cy="${MOUTH.cy}" rx="${MOUTH.rx}" ry="${MOUTH.ry}" fill="#5c1426"/>
+    <g clip-path="url(#mouthClip)">
+      <ellipse cx="500" cy="600" rx="250" ry="150" fill="#ff6f86"/>
+      <path d="M500,500 V640" stroke="#e8506c" stroke-width="7" stroke-linecap="round"/>
+      <g id="teeth"></g>
+      <ellipse cx="${MOUTH.cx}" cy="${MOUTH.cy}" rx="${MOUTH.rx}" ry="${MOUTH.ry}" fill="none" stroke="#ff8fa6" stroke-width="72"/>
+    </g>
+    <ellipse cx="${MOUTH.cx}" cy="${MOUTH.cy}" rx="${MOUTH.rx}" ry="${MOUTH.ry}" fill="none" stroke="${p.dark}" stroke-width="20"/>
+    <g id="items"></g>
+    <g id="fx"></g>`;
+
+  state.teeth = buildTeeth();
+  const teethG = $('#teeth');
+  for (const t of state.teeth) {
+    t.el = el('g', {}, toothMarkup(t));
+    teethG.appendChild(t.el);
+    t.dirtEl = t.el.querySelector('.dirt');
+    t.foamEl = t.el.querySelector('.foam');
+    t.cavEl = t.el.querySelector('.cavity');
+    t.starEl = t.el.querySelector('.star');
+  }
+  makeProblems();
+}
+
+/* ---------------- problems ---------------- */
+function makeProblems() {
+  const teeth = shuffle([...state.teeth]);
+  const items = $('#items');
+  state.germs = []; state.food = [];
+
+  const cavities = teeth.slice(0, 1 + Math.floor(Math.random() * 2));
+  for (const t of cavities) {
+    t.cavity = { x: (t.vis.x0 + t.vis.x1) / 2 + rand(-8, 8), y: (t.vis.y0 + t.vis.y1) / 2 + rand(-6, 10), state: 'decay', progress: 0 };
+    t.cavEl.innerHTML = cavityMarkup(t.cavity);
+    t.sparkled = false;
+  }
+  const dirty = teeth.slice(2, 5 + Math.floor(Math.random() * 2));
+  for (const t of dirty) { t.dirt = 1; t.sparkled = false; }
+
+  const germTeeth = shuffle(teeth.filter(t => !t.cavity)).slice(0, 2 + Math.floor(Math.random() * 2));
+  for (const t of germTeeth) {
+    const g = { x: rand(t.vis.x0 + 24, t.vis.x1 - 24), y: rand(t.vis.y0 + 26, t.vis.y1 - 26), suck: 0, tooth: t };
+    g.el = el('g', { transform: `translate(${g.x},${g.y})` }, germMarkup());
+    items.appendChild(g.el);
+    state.germs.push(g);
+    t.sparkled = false;
+  }
+
+  // Food gets stuck in the gap between two neighbouring teeth.
+  const gaps = shuffle(state.teeth.filter(t => t.i < 5)).slice(0, 1 + Math.floor(Math.random() * 2));
+  for (const t of gaps) {
+    const next = state.teeth.find(n => n.top === t.top && n.i === t.i + 1);
+    const y0 = Math.max(t.vis.y0, next.vis.y0) + 22, y1 = Math.min(t.vis.y1, next.vis.y1) - 22;
+    const f = { x: (t.cx + next.cx) / 2, y: rand(y0, Math.max(y0, y1)), tooth: t };
+    f.el = el('g', { transform: `translate(${f.x},${f.y}) rotate(${rand(-25, 25).toFixed(0)})` }, foodMarkup());
+    items.appendChild(f.el);
+    state.food.push(f);
+    t.sparkled = false;
+  }
+  state.remaining = remaining();
+}
+
+function remaining() {
+  const T = state.teeth;
+  return {
+    food: state.food.length,
+    germs: state.germs.length,
+    dirt: T.filter(t => t.dirt > 0).length,
+    foam: T.filter(t => t.foam > 0).length,
+    drill: T.filter(t => t.cavity && t.cavity.state === 'decay').length,
+    fill: T.filter(t => t.cavity && t.cavity.state === 'drilled').length,
+  };
+}
+const nextTask = (r = remaining()) => TASKS.find(k => r[k] > 0);
+
+function toothIsClean(t) {
+  return t.dirt === 0 && t.foam === 0 && (!t.cavity || t.cavity.state === 'filled') &&
+    !state.germs.some(g => g.tooth === t) && !state.food.some(f => f.tooth === t);
+}
+
+// Called whenever something got fixed: sparkles, praise, and the win check.
+function progressed() {
+  for (const t of state.teeth) {
+    if (!t.sparkled && toothIsClean(t)) {
+      t.sparkled = true;
+      t.starEl.classList.add('on');
+      dingSound();
+    }
+  }
+  const before = state.remaining, now = remaining();
+  state.remaining = now;
+  const finished = TASKS.some(k => before[k] > 0 && now[k] === 0);
+  const task = nextTask(now);
+  if (!task) return win();
+  if (finished) say(`${pick(PRAISE[state.lang])} ${line(task)}`);
+}
+
+function touched() {
+  state.pressDidSomething = true;
+  state.lastProgress = performance.now();
+  document.querySelectorAll('.tool.hint').forEach(b => b.classList.remove('hint'));
+}
+
+/* ---------------- tools ---------------- */
+const nearTooth = (t, P, margin) => P.x >= t.vis.x0 - margin && P.x <= t.vis.x1 + margin &&
+                                     P.y >= t.vis.y0 - margin && P.y <= t.vis.y1 + margin;
+const toothAt = (P, margin = 0) => state.teeth.find(t => nearTooth(t, P, margin));
+
+// Tools that act the moment they touch something.
+function tapTool() {
+  const P = state.P;
+  if (state.tool === 'tweezers') {
+    const f = state.food.find(f => dist(f, P) < 62);
+    if (!f) return;
+    touched();
+    state.food.splice(state.food.indexOf(f), 1);
+    f.el.querySelector('.bit').classList.add('plucked');
+    setTimeout(() => f.el.remove(), 750);
+    pluckSound();
+    progressed();
+  } else if (state.tool === 'filler') {
+    const t = state.teeth.find(t => t.cavity && t.cavity.state === 'drilled' && dist(t.cavity, P) < 55);
+    if (!t) return;
+    touched();
+    t.cavity.state = 'filled';
+    t.cavEl.innerHTML = cavityMarkup(t.cavity);
+    squishSound();
+    burst(t.cavity.x, t.cavity.y, 'sparkle', 8);
+    progressed();
+  }
+}
+
+// Tools that work while held down; `dt` is seconds since the last frame.
+function holdTool(dt) {
+  const P = state.P, moved = state.moved;
+  state.moved = 0;
+  let ouch = false;
+  switch (state.tool) {
+    case 'brush': {
+      loopLevel(Math.min(0.3, moved / Math.max(dt, 0.001) * 0.0005));
+      const t = state.teeth.find(t => t.dirt > 0 && nearTooth(t, P, 14));
+      if (t) {
+        touched();
+        const amt = moved * 0.0014 + dt * 0.1;
+        t.dirt = Math.max(0, t.dirt - amt);
+        t.foam = Math.min(1, t.foam + amt * 1.4);
+        if (Math.random() < 0.35) burst(P.x + rand(-20, 20), P.y + rand(-20, 20), 'bubble', 1);
+        if (t.dirt === 0) progressed();
+      }
+      break;
+    }
+    case 'water': {
+      if (Math.random() < 0.7) burst(P.x, P.y, 'drop', 2);
+      for (const t of state.teeth) {
+        if (t.foam > 0 && nearTooth(t, P, 55)) {
+          touched();
+          t.foam = Math.max(0, t.foam - dt * 1.6);
+          if (t.foam < 0.02) { t.foam = 0; progressed(); }
+        }
+      }
+      break;
+    }
+    case 'vacuum': {
+      for (const g of [...state.germs]) {
+        if (dist(g, P) > 95) continue;
+        touched();
+        g.suck = Math.min(1, g.suck + dt * 1.7);
+        const x = g.x + (P.x - g.x) * g.suck, y = g.y + (P.y - g.y) * g.suck;
+        g.el.setAttribute('transform', `translate(${x},${y}) scale(${1 - g.suck * 0.85})`);
+        if (g.suck >= 1) {
+          state.germs.splice(state.germs.indexOf(g), 1);
+          g.el.remove();
+          slurpSound();
+          progressed();
+        }
+      }
+      break;
+    }
+    case 'drill': {
+      const t = state.teeth.find(t => t.cavity && t.cavity.state === 'decay' && dist(t.cavity, P) < 55);
+      if (t) {
+        touched();
+        ouch = true;
+        t.cavity.progress = Math.min(1, t.cavity.progress + dt / 1.3);
+        if (Math.random() < 0.6) burst(t.cavity.x, t.cavity.y, 'dust', 1);
+        if (t.cavity.progress >= 1) {
+          t.cavity.state = 'drilled';
+          clunkSound();
+          progressed();
+        }
+        t.cavEl.innerHTML = cavityMarkup(t.cavity);
+      }
+      break;
+    }
+  }
+  $('#face').classList.toggle('ouch', ouch);
+}
+
+// Nothing happened with this tool: gently say what to do.
+function nudge() {
+  const now = performance.now();
+  if (now - state.lastHintAt < 4000) return;
+  state.lastHintAt = now;
+  const r = remaining();
+  if (!state.tool) return say(line('pickTool'));
+  if (state.tool === 'filler' && r.drill > 0 && r.fill === 0) return say(line('drillFirst'));
+  const own = TASK_FOR[state.tool];
+  say(line(r[own] > 0 ? own : nextTask(r)));
+}
+
+function selectTool(id) {
+  audio();
+  state.tool = id;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === id));
+  $('#cursor').innerHTML = toolSVG(id);
+  const t = TOOLS.find(t => t.id === id);
+  say(t[state.lang]);
+}
+
+/* ---------------- effects ---------------- */
+function burst(x, y, kind, n) {
+  const fx = $('#fx');
+  for (let i = 0; i < n; i++) {
+    let e, p;
+    if (kind === 'bubble') {
+      e = el('circle', { r: rand(6, 13), fill: '#fff', stroke: '#bfe3f5', 'stroke-width': 2 });
+      p = { vx: rand(-20, 20), vy: rand(-90, -50), g: 0, life: 0.9 };
+    } else if (kind === 'drop') {
+      e = el('circle', { r: rand(4, 8), fill: '#4fc3f7' });
+      p = { vx: rand(-160, 160), vy: rand(-60, 60), g: 700, life: 0.5 };
+    } else if (kind === 'dust') {
+      e = el('circle', { r: rand(3, 6), fill: pick(['#fff', '#eee', '#d8cfc0']) });
+      p = { vx: rand(-200, 200), vy: rand(-220, -40), g: 600, life: 0.5 };
+    } else {
+      e = el('path', { d: STAR, fill: '#fff59d', stroke: '#ffd54f', 'stroke-width': 2 });
+      p = { vx: rand(-160, 160), vy: rand(-220, -60), g: 300, life: 0.8, spin: rand(-300, 300), scale: rand(0.5, 0.9) };
+    }
+    fx.appendChild(e);
+    state.particles.push({ el: e, x, y, rot: 0, max: p.life, ...p });
+  }
+}
+
+function confetti() {
+  const colors = ['#ff4757', '#ff9f1a', '#ffd93d', '#2ed573', '#1e90ff', '#9b59f6', '#ff6fb5'];
+  for (let i = 0; i < 120; i++) {
+    const e = document.createElement('div');
+    e.className = 'particle';
+    const s = rand(9, 15);
+    e.style.width = s + 'px'; e.style.height = s * rand(0.5, 1.2) + 'px';
+    e.style.background = pick(colors);
+    e.style.borderRadius = Math.random() < 0.5 ? '50%' : '3px';
+    document.body.appendChild(e);
+    state.particles.push({ el: e, dom: true, x: rand(0, innerWidth), y: rand(-200, -20), vx: rand(-100, 100), vy: rand(100, 300),
+                           g: 250, rot: rand(0, 360), spin: rand(-360, 360), life: rand(2.5, 3.5), max: 3.5 });
+  }
+}
+
+/* ---------------- pointer ---------------- */
+const stage = $('#stage'), cursor = $('#cursor');
+function toFace(e) {
+  const svg = $('#face');
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return { x: p.x, y: p.y };
+}
+function moveCursor(e) {
+  if (!state.tool || !state.playing) { cursor.hidden = true; return; }
+  cursor.hidden = false;
+  const s = cursor.offsetWidth;
+  cursor.style.transform = `translate(${e.clientX - TIP.x * s}px, ${e.clientY - TIP.y * s}px)`;
+}
+
+stage.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!state.playing) return;
+  stage.setPointerCapture(e.pointerId);
+  audio();
+  state.pressing = true;
+  state.pressDidSomething = false;
+  state.P = toFace(e);
+  state.moved = 0;
+  moveCursor(e);
+  if (!state.tool) { nudge(); return; }
+  startLoop(state.tool);
+  tapTool();
+});
+stage.addEventListener('pointermove', e => {
+  moveCursor(e);
+  if (!state.pressing) return;
+  const p = toFace(e);
+  state.moved += dist(p, state.P);
+  state.P = p;
+  tapTool();
+});
+function release(e) {
+  if (!state.pressing) return;
+  state.pressing = false;
+  stopLoop();
+  $('#face').classList.remove('ouch');
+  if (state.tool && !state.pressDidSomething && state.playing) nudge();
+  if (e.pointerType !== 'mouse') cursor.hidden = true;
+}
+stage.addEventListener('pointerup', release);
+stage.addEventListener('pointercancel', release);
+stage.addEventListener('pointerleave', e => { if (!state.pressing && e.pointerType === 'mouse') cursor.hidden = true; });
+
+/* ---------------- loop ---------------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (state.playing) {
+    if (state.pressing && state.tool) holdTool(dt);
+    for (const t of state.teeth) {
+      t.dirtEl.setAttribute('opacity', t.dirt.toFixed(3));
+      t.foamEl.setAttribute('opacity', Math.min(1, t.foam * 1.5).toFixed(3));
+    }
+    // After a while with no progress, the tool she needs starts hopping.
+    if (now - state.lastProgress > 7000) {
+      const task = nextTask(state.remaining);
+      const btn = task && document.querySelector(`.tool[data-tool="${TOOL_FOR[task]}"]`);
+      if (btn && !btn.classList.contains('hint')) btn.classList.add('hint');
+    }
+  }
+
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.spin || 0) * dt; p.life -= dt;
+    const alpha = Math.max(0, Math.min(1, p.life / p.max * 2));
+    if (p.dom) {
+      p.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg)`;
+      p.el.style.opacity = alpha;
+    } else if (p.el.tagName === 'path') {
+      p.el.setAttribute('transform', `translate(${p.x},${p.y}) rotate(${p.rot}) scale(${p.scale})`);
+      p.el.setAttribute('opacity', alpha);
+    } else {
+      p.el.setAttribute('cx', p.x); p.el.setAttribute('cy', p.y); p.el.setAttribute('opacity', alpha);
+    }
+    if (p.life <= 0) { p.el.remove(); state.particles.splice(i, 1); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- screens ---------------- */
+function startPatient(index) {
+  audio();
+  state.patient = index;
+  state.tool = null;
+  state.playing = true;
+  state.lastProgress = performance.now();
+  document.querySelectorAll('.tool').forEach(b => b.classList.remove('on', 'hint'));
+  cursor.hidden = true;
+  drawPatient();
+  const p = PATIENTS[index];
+  $('#patientName').textContent = p[state.lang];
+  $('#helped').textContent = totalHelped();
+  $('#menu').hidden = true;
+  $('#done').hidden = true;
+  say(`${hello(p)} ${line(nextTask())}`);
+}
+
+function win() {
+  state.playing = false;
+  state.pressing = false;
+  stopLoop();
+  cursor.hidden = true;
+  const svg = $('#face');
+  svg.classList.remove('ouch');
+  svg.classList.add('happy');
+  state.teeth.forEach(t => t.starEl.classList.add('on'));
+  const p = PATIENTS[state.patient];
+  stickers[p.id] = (stickers[p.id] || 0) + 1;
+  try { localStorage.setItem('dentistStickers', JSON.stringify(stickers)); } catch (e) {}
+  $('#helped').textContent = totalHelped();
+  cheerSound();
+  confetti();
+  say(thanks());
+  setTimeout(() => {
+    $('#doneFace').innerHTML = headSVG(p, true);
+    $('#doneTitle').textContent = line('doneTitle');
+    $('#next').textContent = line('next');
+    $('#done').hidden = false;
+  }, 2800);
+}
+
+function showMenu() {
+  state.playing = false;
+  state.pressing = false;
+  stopLoop();
+  cursor.hidden = true;
+  $('#done').hidden = true;
+  renderMenu();
+  $('#menu').hidden = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function renderMenu() {
+  $('#subtitle').textContent = line('subtitle');
+  $('#patients').innerHTML = PATIENTS.map((p, i) => `
+    <button class="patient" data-i="${i}">
+      <svg viewBox="0 -260 1000 1130">${headSVG(p, true)}</svg>
+      ${p[state.lang]}
+      <span class="count">${stickers[p.id] ? '⭐'.repeat(Math.min(stickers[p.id], 5)) : ''}</span>
+    </button>`).join('');
+  document.querySelectorAll('.patient').forEach(b => b.addEventListener('click', () => startPatient(Number(b.dataset.i))));
+}
+
+function setLang(lang) {
+  state.lang = lang;
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  // Shared with Balloon Pop so both games remember the same language.
+  try { localStorage.setItem('balloonPopLang', lang); } catch (e) {}
+  renderMenu();
+}
+
+$('#tray').innerHTML = TOOLS.map(t => `<button class="tool" data-tool="${t.id}" aria-label="${t.en}">${toolSVG(t.id)}</button>`).join('');
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => selectTool(b.dataset.tool)));
+document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => {
+  setLang(b.dataset.lang);
+  say(b.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', b.dataset.lang);
+}));
+$('#home').addEventListener('click', showMenu);
+$('#doneHome').addEventListener('click', showMenu);
+$('#next').addEventListener('click', () => startPatient((state.patient + 1) % PATIENTS.length));
+$('#talk').addEventListener('click', () => {
+  const task = nextTask();
+  if (task) say(line(task));
+});
+
+let savedLang = 'en';
+try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+setLang(savedLang);
+</script>
+</body>
+</html>

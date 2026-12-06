@@ -1,0 +1,10 @@
+# Publish only the games. Everything else in this folder stays private.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/balloon-pop.html
+!/dentist.html
+!/number-order.html
+!/where-is-it.html
+!/pattern-exam.html
