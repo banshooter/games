@@ -91,7 +91,8 @@
   }
   #subtitle { margin: -1vh 0 0; font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: #2a8fad; }
   #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
-  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; }
+  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; white-space: nowrap; }
+  @media (max-width: 640px) { #lang button { padding: 8px 16px; font-size: 21px; } }
   #lang button.on { background: #fff; color: #2a8fad; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
   .patients { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; max-width: 980px; }
   .patient {
@@ -143,6 +144,7 @@
     <div id="lang" role="group" aria-label="Language">
       <button data-lang="en">English</button>
       <button data-lang="th">ไทย</button>
+      <button data-lang="zh">中文</button>
     </div>
     <div class="patients" id="patients"></div>
   </div>
@@ -168,11 +170,11 @@ const NS = 'http://www.w3.org/2000/svg';
 
 /* ---------------- content ---------------- */
 const PATIENTS = [
-  { id: 'bunny', en: 'Bunny', th: 'กระต่าย', color: '#fdf0f5', dark: '#e3aec3', inner: '#ffc2d4', ears: 'bunny', nose: 'tri', noseColor: '#ff8fab' },
-  { id: 'bear',  en: 'Bear',  th: 'หมี',     color: '#c98d5c', dark: '#96602f', inner: '#f0c49d', ears: 'round', nose: 'bear', noseColor: '#5b3a1e' },
-  { id: 'kitty', en: 'Kitty', th: 'แมว',     color: '#ffb867', dark: '#dd8628', inner: '#ffdcae', ears: 'cat',   nose: 'tri', noseColor: '#ff7b9c', whiskers: true },
-  { id: 'hippo', en: 'Hippo', th: 'ฮิปโป',   color: '#b9a5e8', dark: '#8b72cc', inner: '#e3d8ff', ears: 'small', nose: 'nostrils', noseColor: '#7059b0' },
-  { id: 'dino',  en: 'Dino',  th: 'ไดโน',    color: '#86d98f', dark: '#4aa857', inner: '#c9f5cd', ears: 'spikes', nose: 'nostrils', noseColor: '#3d8a48' },
+  { id: 'bunny', en: 'Bunny', th: 'กระต่าย', zh: '小兔子', color: '#fdf0f5', dark: '#e3aec3', inner: '#ffc2d4', ears: 'bunny', nose: 'tri', noseColor: '#ff8fab' },
+  { id: 'bear',  en: 'Bear',  th: 'หมี',     zh: '小熊', color: '#c98d5c', dark: '#96602f', inner: '#f0c49d', ears: 'round', nose: 'bear', noseColor: '#5b3a1e' },
+  { id: 'kitty', en: 'Kitty', th: 'แมว',     zh: '小猫', color: '#ffb867', dark: '#dd8628', inner: '#ffdcae', ears: 'cat',   nose: 'tri', noseColor: '#ff7b9c', whiskers: true },
+  { id: 'hippo', en: 'Hippo', th: 'ฮิปโป',   zh: '河马', color: '#b9a5e8', dark: '#8b72cc', inner: '#e3d8ff', ears: 'small', nose: 'nostrils', noseColor: '#7059b0' },
+  { id: 'dino',  en: 'Dino',  th: 'ไดโน',    zh: '小恐龙', color: '#86d98f', dark: '#4aa857', inner: '#c9f5cd', ears: 'spikes', nose: 'nostrils', noseColor: '#3d8a48' },
 ];
 
 // Every tool is drawn upright with its working tip at the bottom (32, 62), then tilted.
@@ -207,12 +209,12 @@ const toolSVG = id => `<svg viewBox="0 0 64 64"><g transform="rotate(40 32 32)">
 const TIP = { x: 12.7 / 64, y: 55 / 64 };
 
 const TOOLS = [
-  { id: 'tweezers', en: 'Tweezers',    th: 'ที่คีบ' },
-  { id: 'vacuum',   en: 'Germ vacuum', th: 'เครื่องดูด' },
-  { id: 'brush',    en: 'Toothbrush',  th: 'แปรงสีฟัน' },
-  { id: 'water',    en: 'Water spray', th: 'ที่ฉีดน้ำ' },
-  { id: 'drill',    en: 'Drill',       th: 'หัวกรอ' },
-  { id: 'filler',   en: 'Filler',      th: 'ที่อุดฟัน' },
+  { id: 'tweezers', en: 'Tweezers',    th: 'ที่คีบ', zh: '镊子' },
+  { id: 'vacuum',   en: 'Germ vacuum', th: 'เครื่องดูด', zh: '吸尘器' },
+  { id: 'brush',    en: 'Toothbrush',  th: 'แปรงสีฟัน', zh: '牙刷' },
+  { id: 'water',    en: 'Water spray', th: 'ที่ฉีดน้ำ', zh: '喷水器' },
+  { id: 'drill',    en: 'Drill',       th: 'หัวกรอ', zh: '牙钻' },
+  { id: 'filler',   en: 'Filler',      th: 'ที่อุดฟัน', zh: '补牙器' },
 ];
 
 // Jobs in the order the voice suggests them, and the tool each one needs.
@@ -221,24 +223,26 @@ const TOOL_FOR = { food: 'tweezers', germs: 'vacuum', dirt: 'brush', foam: 'wate
 const TASK_FOR = Object.fromEntries(Object.entries(TOOL_FOR).map(([k, v]) => [v, k]));
 
 const LINES = {
-  food:    { en: 'Food is stuck! Pull it out with the tweezers!', th: 'มีเศษอาหารติดอยู่ ใช้ที่คีบคีบออกนะ!' },
-  germs:   { en: 'Yuck, germs! Suck them up with the vacuum!',    th: 'มีเชื้อโรค! ใช้เครื่องดูดดูดออกเลย!' },
-  dirt:    { en: 'Dirty teeth! Scrub them with the toothbrush!',  th: 'ฟันสกปรก ใช้แปรงสีฟันแปรงให้สะอาดเลย!' },
-  foam:    { en: 'Rinse the bubbles away with water!',            th: 'ฉีดน้ำล้างฟองออกนะ!' },
-  drill:   { en: 'There is a hole! Use the drill!',               th: 'ฟันผุเป็นรู ใช้หัวกรอกรอเลย!' },
-  fill:    { en: 'Now fill the hole with the filler!',            th: 'ใช้ที่อุดฟันอุดรูให้เรียบร้อย!' },
-  drillFirst: { en: 'Drill the hole first!',                      th: 'ต้องกรอก่อนนะ!' },
-  pickTool:   { en: 'Pick a tool first!',                         th: 'เลือกเครื่องมือก่อนนะ!' },
-  subtitle:   { en: 'Who needs help today?',                      th: 'คุณหมอฟันตัวน้อย วันนี้ใครปวดฟันนะ?' },
-  doneTitle:  { en: 'Great job, doctor!',                         th: 'เก่งมากคุณหมอ!' },
-  next:       { en: 'Next ▶',                                     th: 'ต่อไป ▶' },
+  food:    { en: 'Food is stuck! Pull it out with the tweezers!', th: 'มีเศษอาหารติดอยู่ ใช้ที่คีบคีบออกนะ!', zh: '有食物卡住了！用镊子把它夹出来！' },
+  germs:   { en: 'Yuck, germs! Suck them up with the vacuum!',    th: 'มีเชื้อโรค! ใช้เครื่องดูดดูดออกเลย!', zh: '好脏，有细菌！用吸尘器把它们吸走！' },
+  dirt:    { en: 'Dirty teeth! Scrub them with the toothbrush!',  th: 'ฟันสกปรก ใช้แปรงสีฟันแปรงให้สะอาดเลย!', zh: '牙齿脏脏的！用牙刷刷干净！' },
+  foam:    { en: 'Rinse the bubbles away with water!',            th: 'ฉีดน้ำล้างฟองออกนะ!', zh: '用水把泡泡冲掉！' },
+  drill:   { en: 'There is a hole! Use the drill!',               th: 'ฟันผุเป็นรู ใช้หัวกรอกรอเลย!', zh: '有一个洞！用牙钻！' },
+  fill:    { en: 'Now fill the hole with the filler!',            th: 'ใช้ที่อุดฟันอุดรูให้เรียบร้อย!', zh: '现在用补牙器把洞补好！' },
+  drillFirst: { en: 'Drill the hole first!',                      th: 'ต้องกรอก่อนนะ!', zh: '要先用牙钻哦！' },
+  pickTool:   { en: 'Pick a tool first!',                         th: 'เลือกเครื่องมือก่อนนะ!', zh: '先选一个工具哦！' },
+  subtitle:   { en: 'Who needs help today?',                      th: 'คุณหมอฟันตัวน้อย วันนี้ใครปวดฟันนะ?', zh: '今天谁需要帮忙呢？' },
+  doneTitle:  { en: 'Great job, doctor!',                         th: 'เก่งมากคุณหมอ!', zh: '医生，你真棒！' },
+  next:       { en: 'Next ▶',                                     th: 'ต่อไป ▶', zh: '下一个 ▶' },
 };
 const PRAISE = { en: ['Great job, doctor!', 'Awesome!', 'That feels better!', 'Wow, thank you!'],
-                 th: ['เก่งมากคุณหมอ!', 'เยี่ยมเลย!', 'ค่อยยังชั่วหน่อย!', 'ขอบคุณนะ!'] };
+                 th: ['เก่งมากคุณหมอ!', 'เยี่ยมเลย!', 'ค่อยยังชั่วหน่อย!', 'ขอบคุณนะ!'],
+                 zh: ['医生，你真棒！', '太好了！', '舒服多了！', '哇，谢谢你！'] };
 const hello = p => state.lang === 'th'
   ? `สวัสดี ฉันชื่อ${p.th} คุณหมอช่วยดูฟันให้หน่อยนะ!`
+  : state.lang === 'zh' ? `你好，我是${p.zh}！医生，请帮我看看牙齿吧！`
   : `Hi, I'm ${p.en}! My teeth need help, doctor!`;
-const thanks = () => state.lang === 'th' ? 'ขอบคุณนะคุณหมอ ฟันสะอาดวิ้งๆ เลย!' : 'Thank you, doctor! My teeth are sparkly clean!';
+const thanks = () => state.lang === 'th' ? 'ขอบคุณนะคุณหมอ ฟันสะอาดวิ้งๆ เลย!' : state.lang === 'zh' ? '谢谢医生！我的牙齿亮晶晶的！' : 'Thank you, doctor! My teeth are sparkly clean!';
 const line = key => LINES[key][state.lang];
 
 /* ---------------- state ---------------- */
@@ -263,17 +267,20 @@ try { stickers = JSON.parse(localStorage.getItem('dentistStickers')) || {}; } ca
 const totalHelped = () => Object.values(stickers).reduce((a, b) => a + b, 0);
 
 /* ---------------- speech ---------------- */
-const voice = { en: null, th: null };
+const voice = { en: null, th: null, zh: null };
 function bestVoice(lang, preferred) {
   const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
   const local = all.filter(v => v.localService);
   const voices = local.length ? local : all;
-  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+  const plain = voices.filter(v => !/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/.test(v.name));
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || plain[0] || voices[0] || null;
 }
 function chooseVoice() {
   if (!('speechSynthesis' in window)) return;
   voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
   voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+  // Mandarin: mainland voice first (Tingting on Apple), never Cantonese
+  voice.zh = bestVoice('zh-CN', ['Tingting', 'Ting-Ting', 'Lili']) || bestVoice('zh-TW', ['Meijia', 'Mei-Jia']);
 }
 if ('speechSynthesis' in window) {
   chooseVoice();
@@ -283,9 +290,9 @@ function say(text, lang = state.lang) {
   if (!('speechSynthesis' in window)) return;
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+  u.lang = { th: 'th-TH', en: 'en-US', zh: 'zh-CN' }[lang] || 'en-US';
   if (voice[lang]) u.voice = voice[lang];
-  u.rate = lang === 'th' ? 1.0 : 1.1;
+  u.rate = { th: 1.0, en: 1.1, zh: 0.95 }[lang] || 1;
   u.pitch = 1.2;
   speechSynthesis.speak(u);
 }
@@ -940,7 +947,7 @@ $('#tray').innerHTML = TOOLS.map(t => `<button class="tool" data-tool="${t.id}" 
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => selectTool(b.dataset.tool)));
 document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => {
   setLang(b.dataset.lang);
-  say(b.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', b.dataset.lang);
+  say({ th: 'ภาษาไทย', en: 'English', zh: '中文' }[b.dataset.lang], b.dataset.lang);
 }));
 $('#home').addEventListener('click', showMenu);
 $('#doneHome').addEventListener('click', showMenu);
@@ -952,6 +959,7 @@ $('#talk').addEventListener('click', () => {
 
 let savedLang = 'en';
 try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+if (!['en', 'th', 'zh'].includes(savedLang)) savedLang = 'en';
 setLang(savedLang);
 </script>
 </body>

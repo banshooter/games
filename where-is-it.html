@@ -125,26 +125,31 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <script>
 const $=s=>document.querySelector(s);
 const POS={
-  on:{th:'บน',en:'on top of',w:['บน','on top']},
-  under:{th:'ใต้',en:'under',w:['ใต้','under']},
-  left:{th:'ทางซ้ายของ',en:'to the left of',w:['ซ้าย','left']},
-  right:{th:'ทางขวาของ',en:'to the right of',w:['ขวา','right']},
-  front:{th:'หน้า',en:'in front of',w:['หน้า','in front']},
-  behind:{th:'หลัง',en:'behind',w:['หลัง','behind']},
-  in:{th:'ใน',en:'in',w:['ใน','in']},
-  between:{th:'ระหว่าง',en:'between',w:['ระหว่าง','between']},
+  on:{th:'บน',en:'on top of',zh:'上面',w:['บน','on top','上面']},
+  under:{th:'ใต้',en:'under',zh:'下面',w:['ใต้','under','下面']},
+  left:{th:'ทางซ้ายของ',en:'to the left of',zh:'的左边',w:['ซ้าย','left','左边']},
+  right:{th:'ทางขวาของ',en:'to the right of',zh:'的右边',w:['ขวา','right','右边']},
+  front:{th:'หน้า',en:'in front of',zh:'前面',w:['หน้า','in front','前面']},
+  behind:{th:'หลัง',en:'behind',zh:'后面',w:['หลัง','behind','后面']},
+  in:{th:'ใน',en:'in',zh:'里面',w:['ใน','in','里面']},
+  between:{th:'ระหว่าง',en:'between',zh:'中间',w:['ระหว่าง','between','中间']},
 };
 const CONFLICT={on:['behind'],behind:['on']};
 // [x, y, emoji size] in the 1000×640 stage
 const SCENES={
-  table:{th:'โต๊ะ',en:'the table',pos:{on:[500,252,90],under:[500,424,80],left:[180,420,96],right:[820,420,96],front:[500,545,112]}},
-  crate:{th:'กล่อง',en:'the box',pos:{on:[500,256,90],behind:[590,282,76],left:[180,420,96],right:[820,420,96],front:[500,528,112]}},
-  basket:{th:'ตะกร้า',en:'the basket',pos:{in:[500,346,92],left:[180,420,96],right:[820,420,96],front:[500,545,112]}},
-  twin:{th:'กล่องสองใบ',en:'the two boxes',pos:{between:[500,420,96],left:[88,420,88],right:[912,420,88]}},
+  table:{th:'โต๊ะ',en:'the table',zh:'桌子',pos:{on:[500,252,90],under:[500,424,80],left:[180,420,96],right:[820,420,96],front:[500,545,112]}},
+  crate:{th:'กล่อง',en:'the box',zh:'箱子',pos:{on:[500,256,90],behind:[590,282,76],left:[180,420,96],right:[820,420,96],front:[500,528,112]}},
+  basket:{th:'ตะกร้า',en:'the basket',zh:'篮子',pos:{in:[500,346,92],left:[180,420,96],right:[820,420,96],front:[500,545,112]}},
+  twin:{th:'กล่องสองใบ',en:'the two boxes',zh:'两个箱子',pos:{between:[500,420,96],left:[88,420,88],right:[912,420,88]}},
 };
-const ANIMALS=[['🐱','แมว','cat'],['🐶','หมา','dog'],['🐰','กระต่าย','bunny'],['🐻','หมี','bear'],['🐸','กบ','frog'],['🐥','ลูกเจี๊ยบ','chick'],['🐼','แพนด้า','panda'],['🐵','ลิง','monkey']];
+const ANIMALS=[['🐱','แมว','cat','小猫'],['🐶','หมา','dog','小狗'],['🐰','กระต่าย','bunny','小兔子'],['🐻','หมี','bear','小熊'],['🐸','กบ','frog','青蛙'],['🐥','ลูกเจี๊ยบ','chick','小鸡'],['🐼','แพนด้า','panda','熊猫'],['🐵','ลิง','monkey','小猴子']];
 const PRAISE_TH=['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!','สุดยอด!'];
 const PRAISE_EN=['Great job!','You got it!','Well done!','Awesome!'];
+const PRAISE_ZH=['真棒！','答对了！','做得好！','太厉害了！'];
+// voice setting -> languages spoken, in order
+const LANGS={th:['th'],en:['en'],zh:['zh'],both:['th','en'],zhth:['zh','th']};
+const langs=()=>LANGS[set.lang]||['th'];
+const WI={th:0,en:1,zh:2};
 const HOME=[500,92,84];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -157,14 +162,17 @@ set.pos=set.pos.filter(p=>POS[p]);if(!set.pos.length)set.pos=DEF.pos.slice();
 const save=()=>{try{localStorage.setItem('whereIsIt1',JSON.stringify(set))}catch(e){}};
 
 // ---------- speech ----------
-let voices={th:null,en:null},speakTok=0;
+let voices={th:null,en:null,zh:null},speakTok=0;
 const synth=window.speechSynthesis;
 function pickVoices(){
   if(!synth)return;
   const vs=synth.getVoices();
-  voices.th=vs.find(v=>/^th/i.test(v.lang))||null;
-  const en=vs.filter(v=>/^en/i.test(v.lang));
-  voices.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(v.lang))||en[0]||null;
+  const tag=v=>(v.lang||'').replace('_','-');
+  voices.th=vs.find(v=>/^th/i.test(tag(v)))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v)));
+  voices.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(tag(v)))||en[0]||null;
+  // Mandarin: mainland first, then Taiwan; never Cantonese (zh-HK)
+  voices.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao|Yunxi|普通话/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v)))||vs.find(v=>/^zh-TW/i.test(tag(v)))||vs.find(v=>/^(zh|cmn)/i.test(tag(v))&&!/HK|yue/i.test(tag(v)))||null;
   voiceNote();
 }
 if(synth){pickVoices();synth.addEventListener?.('voiceschanged',pickVoices)}
@@ -172,26 +180,25 @@ function voiceNote(){
   const w=$('#voiceWarn'),info=$('#voiceInfo');
   let msg='';
   if(!synth)msg='เบราว์เซอร์นี้พูดไม่ได้ ลองเปิดด้วย Safari หรือ Chrome';
-  else if(!voices.th&&synth.getVoices().length)msg='เครื่องนี้ยังไม่มีเสียงพูดภาษาไทย ติดตั้งได้ที่: iPhone/iPad → ตั้งค่า › การช่วยการเข้าถึง › เนื้อหาที่พูด › เสียง › ไทย · Mac → System Settings › Accessibility › Spoken Content › System voice › Manage Voices › Thai · Android → Google Text-to-Speech › ภาษาไทย';
+  else if(langs().includes('zh')&&!voices.zh&&synth.getVoices().length)msg='เครื่องนี้ยังไม่มีเสียงพูดภาษาจีนกลาง ติดตั้งได้ที่: iPhone/iPad → ตั้งค่า › การช่วยการเข้าถึง › เนื้อหาที่พูด › เสียง › จีน (จีนแผ่นดินใหญ่) · Mac → System Settings › Accessibility › Spoken Content › System voice › Manage Voices › Chinese (China mainland)';
+  else if(langs().includes('th')&&!voices.th&&synth.getVoices().length)msg='เครื่องนี้ยังไม่มีเสียงพูดภาษาไทย ติดตั้งได้ที่: iPhone/iPad → ตั้งค่า › การช่วยการเข้าถึง › เนื้อหาที่พูด › เสียง › ไทย · Mac → System Settings › Accessibility › Spoken Content › System voice › Manage Voices › Thai · Android → Google Text-to-Speech › ภาษาไทย';
   w.textContent=msg;w.hidden=!msg;
-  info.textContent=msg||('เสียงที่ใช้: '+(voices.th?voices.th.name:'-')+' (ไทย) · '+(voices.en?voices.en.name:'-')+' (English)');
+  info.textContent=msg||('เสียงที่ใช้: '+(voices.th?voices.th.name:'-')+' (ไทย) · '+(voices.en?voices.en.name:'-')+' (English) · '+(voices.zh?voices.zh.name:'-')+' (中文)');
 }
 // parts: [[lang,text],...]; done fires after the last one ends
-function say(th,en,done){
+function say(th,en,zh,done){
   const tok=++speakTok;
-  const parts=[];
-  if(set.lang!=='en')parts.push(['th',th]);
-  if(set.lang!=='th')parts.push(['en',en]);
+  const tx={th,en,zh},parts=langs().map(l=>[l,tx[l]]);
   const finish=()=>{if(tok!==speakTok)return;speakTok++;$('#speak').classList.remove('talking');done&&done()};
   if(!synth){setTimeout(finish,1500);return}
   synth.cancel();
   $('#speak').classList.add('talking');
-  const fallback=setTimeout(finish,2500+parts.reduce((s,p)=>s+p[1].length*110,0));
+  const fallback=setTimeout(finish,2500+parts.reduce((s,p)=>s+p[1].length*(p[0]==='zh'?320:110),0));
   parts.forEach(([l,t],i)=>{
     const u=new SpeechSynthesisUtterance(t);
-    u.lang=l==='th'?'th-TH':'en-US';
+    u.lang={th:'th-TH',en:'en-US',zh:'zh-CN'}[l];
     if(voices[l])u.voice=voices[l];
-    u.rate=l==='th'?.85:.82;u.pitch=1.1;
+    u.rate={th:.85,en:.82,zh:.8}[l];u.pitch=1.1;
     if(i===parts.length-1){u.onend=()=>{clearTimeout(fallback);setTimeout(finish,250)};u.onerror=u.onend}
     synth.speak(u);
   });
@@ -257,8 +264,8 @@ function aniSvg(p,x,y,s,cls='',attrs=''){
 }
 function bubble(p){
   const [x,y,s]=SCENES[st.q.obj].pos[p],w=POS[p].w;
-  const words=set.lang==='th'?[w[0]]:set.lang==='en'?[w[1]]:w;
-  const txt=words.join('  ·  ');const W=48+txt.length*(set.lang==='th'?26:21),by=Math.max(40,y-s*.62-58);
+  const ls=langs(),words=ls.map(l=>w[WI[l]]);
+  const W=48+ls.reduce((a,l,i)=>a+words[i].length*({th:26,en:21,zh:32}[l]),0)+(ls.length-1)*40,by=Math.max(40,y-s*.62-58);
   const tspans=words.map((t,i)=>`<tspan class="${i?'w2':''}">${t}</tspan>`).join('<tspan>  ·  </tspan>');
   return`<g class="bubble"><rect x="${x-W/2}" y="${by}" width="${W}" height="52" rx="26"/><text x="${x}" y="${by+27}" font-size="30" text-anchor="middle" dominant-baseline="central">${tspans}</text></g>`;
 }
@@ -286,13 +293,14 @@ function render(){
   if(st.bubble)top+=bubble(st.bubble);
   $('#stage').innerHTML=bg()+L.map(l=>l[1]).join('')+top;
 }
-function caption(th,en,p){
+function caption(th,en,zh,p){
   const mark=(s,w)=>w&&s.includes(w)?s.replace(w,`<mark>${w}</mark>`):s;
-  const W=p?POS[p]:null;
-  $('#caption').innerHTML=(set.lang!=='en'?`<div>${mark(th,W&&W.th)}</div>`:'')+(set.lang!=='th'?`<div class="en">${mark(en,W&&W.en)}</div>`:'');
+  const W=p?POS[p]:null,tx={th,en,zh},key={th:W&&W.th,en:W&&W.en,zh:W&&W.w[2]};
+  $('#caption').innerHTML=langs().map((l,i)=>`<div class="${i?'en':''}">${mark(tx[l],key[l])}</div>`).join('');
 }
 const phTh=(p,o)=>POS[p].th+SCENES[o].th;
 const phEn=(p,o)=>p==='between'?'between the two boxes':POS[p].en+' '+SCENES[o].en;
+const phZh=(p,o)=>SCENES[o].zh+POS[p].zh;
 
 function newQuestion(){
   st.busy=false;st.bubble=null;st.placed=null;$('#next').hidden=true;
@@ -314,10 +322,11 @@ function newQuestion(){
 }
 function prompt(){
   const q=st.q,a=q.animal;
-  if(st.mode==='learn'){const th=`ลาก${a[1]}ไปไว้ตรงไหนก็ได้`,en=`Move the ${a[2]} anywhere!`;caption(th,en);say(th,en);return}
+  if(st.mode==='learn'){const th=`ลาก${a[1]}ไปไว้ตรงไหนก็ได้`,en=`Move the ${a[2]} anywhere!`,zh=`把${a[3]}拖到哪里都可以！`;caption(th,en,zh);say(th,en,zh);return}
   const th=st.mode==='find'?`หา${a[1]}ที่อยู่${phTh(q.target,q.obj)}`:`เอา${a[1]}ไปไว้${phTh(q.target,q.obj)}`;
   const en=st.mode==='find'?`Find the ${a[2]} ${phEn(q.target,q.obj)}.`:`Put the ${a[2]} ${phEn(q.target,q.obj)}.`;
-  caption(th,en,q.target);say(th,en);
+  const zh=st.mode==='find'?`找到在${phZh(q.target,q.obj)}的${a[3]}。`:`把${a[3]}放到${phZh(q.target,q.obj)}。`;
+  caption(th,en,zh,q.target);say(th,en,zh);
 }
 function flash(p,cls,ms){st.q.cls[p]=cls;render();setTimeout(()=>{if(st.q.cls[p]===cls){delete st.q.cls[p];render()}},ms)}
 
@@ -328,8 +337,9 @@ function correct(p){
   st.bubble=p;q.hint=null;flash(p,'hop',1500);
   const th=`${rnd(PRAISE_TH)} ${a[1]}อยู่${phTh(p,q.obj)}`+(set.stars%5===0?` ได้${set.stars}ดาวแล้ว!`:'');
   const en=`${rnd(PRAISE_EN)} The ${a[2]} is ${phEn(p,q.obj)}.`+(set.stars%5===0?` ${set.stars} stars!`:'');
-  caption(th,en,p);$('#next').hidden=false;
-  say(th,en,()=>{if(st.q===q)setTimeout(()=>{if(st.q===q)newQuestion()},900)});
+  const zh=`${rnd(PRAISE_ZH)}${a[3]}在${phZh(p,q.obj)}。`+(set.stars%5===0?`得到${set.stars}颗星了！`:'');
+  caption(th,en,zh,p);$('#next').hidden=false;
+  say(th,en,zh,()=>{if(st.q===q)setTimeout(()=>{if(st.q===q)newQuestion()},900)});
 }
 function wrong(p,where){
   const q=st.q;q.wrong++;boop();
@@ -338,8 +348,9 @@ function wrong(p,where){
   st.bubble=p;
   if(q.wrong>=2){if(where==='find')q.cls[q.target]='hint';else q.hint=q.target}
   if(where==='find')flash(p,'shake',500);else{st.placed=null;render()}
-  caption(th,en,p);
-  say(th,en,()=>{if(st.q===q&&!st.busy){st.bubble=null;render();prompt()}});
+  const zh=`${where==='find'?'这只':'这里'}在${phZh(p,q.obj)}，再试一次！`;
+  caption(th,en,zh,p);
+  say(th,en,zh,()=>{if(st.q===q&&!st.busy){st.bubble=null;render();prompt()}});
 }
 function choose(p){if(st.busy)return;p===st.q.target?correct(p):wrong(p,'find')}
 function drop(p){
@@ -347,7 +358,8 @@ function drop(p){
   if(st.mode==='learn'){
     st.placed=p;st.bubble=p;flash(p,'hop',800);
     const a=st.q.animal,th=`${a[1]}อยู่${phTh(p,st.q.obj)}`,en=`The ${a[2]} is ${phEn(p,st.q.obj)}.`;
-    caption(th,en,p);say(th,en);return;
+    const zh=`${a[3]}在${phZh(p,st.q.obj)}。`;
+    caption(th,en,zh,p);say(th,en,zh);return;
   }
   st.placed=p;
   if(p===st.q.target)correct(p);else{render();wrong(p,'put')}
@@ -398,8 +410,8 @@ document.addEventListener('click',e=>{
 // ---------- settings UI ----------
 function chip(label,on,fn){const b=document.createElement('button');b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();save();buildSettings()};return b}
 function buildSettings(){
-  const L=$('#setLang');L.replaceChildren(...[['th','ไทย'],['en','English'],['both','ไทย + English']].map(([k,l])=>chip(l,set.lang===k,()=>set.lang=k)));
-  const P=$('#setPos');P.replaceChildren(...Object.keys(POS).map(k=>chip(POS[k].w[0]+' · '+POS[k].w[1],set.pos.includes(k),()=>{
+  const L=$('#setLang');L.replaceChildren(...[['th','ไทย'],['en','English'],['zh','中文'],['both','ไทย + English'],['zhth','中文 + ไทย']].map(([k,l])=>chip(l,set.lang===k,()=>set.lang=k)));
+  const P=$('#setPos');P.replaceChildren(...Object.keys(POS).map(k=>chip(POS[k].w[0]+' · '+POS[k].w[1]+' · '+POS[k].w[2],set.pos.includes(k),()=>{
     if(set.pos.includes(k)){if(set.pos.length>1)set.pos=set.pos.filter(x=>x!==k)}else set.pos=set.pos.concat(k)})));
   const N=$('#setN');N.replaceChildren(...[2,3,4].map(n=>chip(String(n),set.n===n,()=>set.n=n)));
   voiceNote();

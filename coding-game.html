@@ -27,7 +27,7 @@
   .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:12px}
 
   /* home */
-  #home{justify-content:safe center;overflow-y:auto;padding-top:80px;gap:clamp(14px,4vh,30px);text-align:center;position:relative}
+  #home{justify-content:safe center;overflow-y:auto;gap:clamp(14px,4vh,30px);text-align:center;position:relative}
   h1{margin:0;font-size:clamp(40px,8vw,76px);color:#fff;text-shadow:0 5px 0 var(--up);line-height:1.1}
   .teaser{display:flex;gap:8px;align-items:center;font-size:clamp(30px,5vw,48px)}
   .teaser .a{width:1.25em;height:1.25em;border-radius:.3em;display:grid;place-items:center}
@@ -39,8 +39,8 @@
   .lvl .st{font-size:18px;min-height:24px}
   .lvl.locked{background:rgba(255,255,255,.55);box-shadow:0 8px 0 rgba(0,0,0,.08);color:var(--soft)}
   .lvl.locked .n{opacity:.45}
-  .topright{position:absolute;top:12px;right:0;display:flex;gap:10px;align-items:center}
-  .seg{display:flex;background:rgba(255,255,255,.7);border-radius:999px;padding:5px;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .topright{position:static;width:100%;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+  .seg{display:flex;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,.7);border-radius:999px;padding:5px;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
   .seg button{border-radius:999px;padding:8px 14px;font-size:18px;font-weight:900;color:var(--soft)}
   .seg button.on{background:#fff;color:var(--up);box-shadow:0 3px 0 rgba(0,0,0,.12)}
   .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.12);flex:none}
@@ -142,7 +142,7 @@
 <section id="home" class="screen">
   <div class="topright">
     <div class="seg" id="lang" role="group" aria-label="Language">
-      <button data-lang="th">ไทย</button><button data-lang="en">EN</button><button data-lang="both">ไทย+EN</button>
+      <button data-lang="th">ไทย</button><button data-lang="en">EN</button><button data-lang="zh">中文</button><button data-lang="both">ไทย+EN</button><button data-lang="zhth">中文+ไทย</button>
     </div>
     <button class="round" data-act="report" aria-label="Parent report">📋</button>
   </div>
@@ -211,15 +211,15 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-const DIRS={up:[0,-1,'ขึ้น','up',0],down:[0,1,'ลง','down',180],left:[-1,0,'ซ้าย','left',-90],right:[1,0,'ขวา','right',90]};
+const DIRS={up:[0,-1,'ขึ้น','up',0,'向上'],down:[0,1,'ลง','down',180,'向下'],left:[-1,0,'ซ้าย','left',-90,'向左'],right:[1,0,'ขวา','right',90,'向右']};
 const THEMES=[
-  ['🐰','กระต่าย','bunny','🥕','แครอท','carrot'],
-  ['🐶','หมา','puppy','🦴','กระดูก','bone'],
-  ['🐵','ลิง','monkey','🍌','กล้วย','banana'],
-  ['🐭','หนู','mouse','🧀','ชีส','cheese'],
-  ['🐝','ผึ้ง','bee','🌻','ดอกทานตะวัน','sunflower'],
-  ['🐻','หมี','bear','🍯','น้ำผึ้ง','honey'],
-  ['🐧','เพนกวิน','penguin','🐟','ปลา','fish'],
+  ['🐰','กระต่าย','bunny','🥕','แครอท','carrot','小兔子','胡萝卜'],
+  ['🐶','หมา','puppy','🦴','กระดูก','bone','小狗','骨头'],
+  ['🐵','ลิง','monkey','🍌','กล้วย','banana','小猴子','香蕉'],
+  ['🐭','หนู','mouse','🧀','ชีส','cheese','小老鼠','奶酪'],
+  ['🐝','ผึ้ง','bee','🌻','ดอกทานตะวัน','sunflower','小蜜蜂','向日葵'],
+  ['🐻','หมี','bear','🍯','น้ำผึ้ง','honey','小熊','蜂蜜'],
+  ['🐧','เพนกวิน','penguin','🐟','ปลา','fish','小企鹅','小鱼'],
 ];
 const BLOCKS=['🌳','🪨','🌵'];
 // n: grid size · walls: loose obstacles · items: stars · key: a 🧱 wall splits the board, its 🚪 opens only after the 🔑
@@ -302,21 +302,28 @@ const save=()=>{try{localStorage.setItem('codeGame1',JSON.stringify(store))}catc
 const unlocked=L=>store.unlockAll||L===0||store.best[L-1]>=PASS;
 
 // ---------- speech ----------
-const synth=window.speechSynthesis;let voice={th:null,en:null},tok=0;
-function pickVoices(){if(!synth)return;const vs=synth.getVoices();voice.th=vs.find(v=>/^th/i.test(v.lang))||null;
-  const en=vs.filter(v=>/^en/i.test(v.lang));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(v.lang))||en[0]||null}
+// voice setting -> languages spoken, in order
+const LANGS={th:['th'],en:['en'],zh:['zh'],both:['th','en'],zhth:['zh','th']};
+const langs=()=>LANGS[store.lang]||['th'];
+const L1=()=>langs()[0];
+const BCP={th:'th-TH',en:'en-US',zh:'zh-CN'},RATE={th:.9,en:.88,zh:.85},MS={th:120,en:120,zh:320};
+const synth=window.speechSynthesis;let voice={th:null,en:null,zh:null},tok=0;
+function pickVoices(){if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');voice.th=vs.find(v=>/^th/i.test(tag(v)))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v)));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(tag(v)))||en[0]||null;
+  // Mandarin: mainland first, then Taiwan; never Cantonese (zh-HK)
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao|Yunxi|普通话/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v)))||vs.find(v=>/^zh-TW/i.test(tag(v)))||vs.find(v=>/^(zh|cmn)/i.test(tag(v))&&!/HK|yue/i.test(tag(v)))||null}
 if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
 function speakLines(lines,done){
   const t=++tok;const finish=()=>{if(t!==tok)return;tok++;$('#say').classList.remove('talking');done&&done()};
   if(!synth||!lines.length){setTimeout(finish,900);return}
   synth.cancel();$('#say').classList.add('talking');
-  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*120,0));
-  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang=l==='th'?'th-TH':'en-US';if(voice[l])u.voice=voice[l];
-    u.rate=l==='th'?.9:.88;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,150)};u.onerror=u.onend}synth.speak(u)});
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*MS[l[0]],0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang=BCP[l];if(voice[l])u.voice=voice[l];
+    u.rate=RATE[l];u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,150)};u.onerror=u.onend}synth.speak(u)});
 }
-function say(th,en,done){const l=[];if(store.lang!=='en')l.push(['th',th]);if(store.lang!=='th')l.push(['en',en]);speakLines(l,done)}
+function say(th,en,zh,done){const t={th,en,zh};speakLines(langs().map(l=>[l,t[l]]),done)}
 // one quick word (arrow names while coding/running): first language only, keeps it snappy
-function word(d){const lang=store.lang==='en'?'en':'th';speakLines([[lang,lang==='th'?DIRS[d][2]:DIRS[d][3]]])}
+function word(d){const lang=L1();speakLines([[lang,{th:DIRS[d][2],en:DIRS[d][3],zh:DIRS[d][5]}[lang]]])}
 const stopTalk=()=>{tok++;synth&&synth.cancel();$('#say').classList.remove('talking')};
 
 // ---------- sound + confetti ----------
@@ -349,7 +356,7 @@ function renderHome(){
 }
 
 let G=null; // {L,i,score,results,p:puzzle,code:[],runs,pos,got:Set,busy,runId}
-function startLevel(L){G={L,i:0,score:0,results:[],runId:0};show('playscr');$('#lvltag').textContent=(store.lang==='en'?'Level ':'ด่าน ')+(L+1);newPuzzle()}
+function startLevel(L){G={L,i:0,score:0,results:[],runId:0};show('playscr');$('#lvltag').textContent={th:'ด่าน '+(L+1),en:'Level '+(L+1),zh:'第 '+(L+1)+' 关'}[L1()];newPuzzle()}
 function newPuzzle(){
   G.p=makePuzzle(G.L);G.code=[];G.runs=0;G.busy=false;G.bad=-1;G.now=-1;G.hint=false;
   resetHero();sizeBoard();drawBoard();drawCode();drawDots();intro();
@@ -358,7 +365,8 @@ function intro(){
   const t=G.p.theme,k=G.p.items.length,key=G.p.key>=0;
   const th=`ช่วย${t[1]}ไปหา${t[4]}`+(key?' ประตูล็อกอยู่ ไปเอากุญแจก่อนนะ':'')+(k?` เก็บดาว${k>1?'ให้ครบ':''}ด้วยนะ`:'');
   const en=`Help the ${t[2]} get to the ${t[5]}!`+(key?' The door is locked. Get the key first!':'')+(k?` Pick up the star${k>1?'s':''} on the way!`:'');
-  say(th,en);
+  const zh=`帮${t[6]}找到${t[7]}！`+(key?'门锁住了，先去拿钥匙吧！':'')+(k?`路上记得${k>1?'把星星都':'把星星'}捡起来哦！`:'');
+  say(th,en,zh);
 }
 function resetHero(){G.pos=G.p.start;G.got=new Set();placeHero(false)}
 function placeHero(anim=true){
@@ -404,14 +412,14 @@ function drawDots(){$('#dots').innerHTML=Array.from({length:QN},(_,i)=>`<span cl
 
 function addArrow(d){
   if(G.busy)return;
-  if(G.code.length>=G.p.maxLen){boop();say('ลูกศรเต็มแล้ว ลองกดปุ่มเล่นดูนะ','No more room! Press play.');return}
+  if(G.code.length>=G.p.maxLen){boop();say('ลูกศรเต็มแล้ว ลองกดปุ่มเล่นดูนะ','No more room! Press play.','箭头放满了，按开始键试试吧！');return}
   G.code.push(d);G.bad=-1;click();word(d);drawCode();if(LEVELS[G.L].trail)drawBoard();
 }
 function removeAt(i){if(G.busy)return;G.code.splice(i,1);G.bad=-1;click();drawCode();if(LEVELS[G.L].trail)drawBoard()}
 
 async function run(){
   if(G.busy)return;
-  if(!G.code.length){say('กดลูกศรก่อนนะ','Tap the arrows first!');return}
+  if(!G.code.length){say('กดลูกศรก่อนนะ','Tap the arrows first!','先按箭头哦！');return}
   G.busy=true;G.runs++;G.bad=-1;const id=++G.runId;stopTalk();
   resetHero();drawBoard();G.now=-1;drawCode();await sleep(350);
   const p=G.p,n=p.n;let fail=null;
@@ -422,7 +430,7 @@ async function run(){
     if(x<0||y<0||x>=n||y>=n||p.wall.has(m)||(m===p.door&&!G.got.has(p.key))){fail={i,edge:!(x>=0&&y>=0&&x<n&&y<n),d,m};break}
     G.pos=m;step(d);placeHero();word(d);await sleep(560);if(id!==G.runId)return;
     if(p.items.includes(m)&&!G.got.has(m)){G.got.add(m);sparkle();drawBoard()}
-    if(m===p.key&&!G.got.has(m)){G.got.add(m);sparkle();drawBoard();say('ได้กุญแจแล้ว!','Got the key!')}
+    if(m===p.key&&!G.got.has(m)){G.got.add(m);sparkle();drawBoard();say('ได้กุญแจแล้ว!','Got the key!','拿到钥匙了！')}
     if(m===p.goal&&p.items.every(c=>G.got.has(c)))return win();
   }
   if(id!==G.runId)return;
@@ -431,15 +439,15 @@ async function run(){
     G.bad=fail.i;G.now=-1;boop();
     const h=$('#hero');h.style.setProperty('--bx',DIRS[fail.d][0]*25+'%');h.style.setProperty('--by',DIRS[fail.d][1]*25+'%');
     h.classList.remove('bump');void h.offsetWidth;h.classList.add('bump');
-    if(fail.m===p.door&&!fail.edge){say('ประตูล็อกอยู่ ต้องไปเอากุญแจก่อนนะ','The door is locked. Get the key first!')}else{
-    const what=fail.edge?['ขอบกระดาน','the edge']:p.fence&&p.fence.has(fail.m)?['กำแพง','a wall']:p.wallIcons[fail.m]==='🌳'?['ต้นไม้','a tree']:p.wallIcons[fail.m]==='🪨'?['ก้อนหิน','a rock']:['ต้นกระบองเพชร','a cactus'];
-    say(`โอ๊ะ! ชน${what[0]} ลองแก้ลูกศรสีแดงนะ`,`Oops! That's ${what[1]}. Fix the red arrow!`);}
+    if(fail.m===p.door&&!fail.edge){say('ประตูล็อกอยู่ ต้องไปเอากุญแจก่อนนะ','The door is locked. Get the key first!','门锁住了，要先拿钥匙哦！')}else{
+    const what=fail.edge?['ขอบกระดาน','the edge','边上']:p.fence&&p.fence.has(fail.m)?['กำแพง','a wall','墙']:p.wallIcons[fail.m]==='🌳'?['ต้นไม้','a tree','树']:p.wallIcons[fail.m]==='🪨'?['ก้อนหิน','a rock','石头']:['ต้นกระบองเพชร','a cactus','仙人掌'];
+    say(`โอ๊ะ! ชน${what[0]} ลองแก้ลูกศรสีแดงนะ`,`Oops! That's ${what[1]}. Fix the red arrow!`,`哎呀！撞到${what[2]}了。改一改红色的箭头吧！`);}
   }else if(G.pos===p.goal){
-    G.now=-1;boop();say('อย่าลืมเก็บดาวให้ครบนะ','Don\'t forget the stars!');
+    G.now=-1;boop();say('อย่าลืมเก็บดาวให้ครบนะ','Don\'t forget the stars!','别忘了把星星都捡起来哦！');
   }else{
-    G.now=-1;boop();say(`ยังไม่ถึง${t[4]} เพิ่มลูกศรอีกนะ`,`Not there yet! Add more arrows.`);
+    G.now=-1;boop();say(`ยังไม่ถึง${t[4]} เพิ่มลูกศรอีกนะ`,`Not there yet! Add more arrows.`,`还没到${t[7]}呢，再加一些箭头吧！`);
   }
-  if(G.runs>=HINT_AFTER&&!G.hint){G.hint=true;setTimeout(()=>{if(id===G.runId&&!G.busy)say('ดูจุดสีเหลืองนะ เดินตามจุดไป','Follow the yellow dots!')},2600)}
+  if(G.runs>=HINT_AFTER&&!G.hint){G.hint=true;setTimeout(()=>{if(id===G.runId&&!G.busy)say('ดูจุดสีเหลืองนะ เดินตามจุดไป','Follow the yellow dots!','跟着黄色的点走吧！')},2600)}
   G.busy=false;drawCode();drawBoard();
 }
 function win(){
@@ -448,7 +456,8 @@ function win(){
   const h=$('#hero');h.classList.remove('win');void h.offsetWidth;h.classList.add('win');
   const t=G.p.theme;
   const th=rnd(['เก่งมาก!','เยี่ยมเลย!','สุดยอด!'])+` ${t[1]}ได้${t[4]}แล้ว`,en=rnd(['Great job!','You did it!','Awesome!'])+` The ${t[2]} got the ${t[5]}!`;
-  say(th,en,()=>setTimeout(()=>{h.classList.remove('win');G.i++;G.i<QN?newPuzzle():finish()},600));
+  const zh=rnd(['真棒！','你做到了！','太厉害了！'])+`${t[6]}找到${t[7]}了！`;
+  say(th,en,zh,()=>setTimeout(()=>{h.classList.remove('win');G.i++;G.i<QN?newPuzzle():finish()},600));
 }
 function finish(){
   const L=G.L,s=G.score;store.tries[L]++;store.best[L]=Math.max(store.best[L],s);store.last[L]=new Date().toISOString().slice(0,10)+' · '+s+'/'+QN;save();
@@ -460,7 +469,8 @@ function finish(){
   if(pass){fanfare();confetti(160)}
   const th=`ได้ ${s} ดาว จาก ${QN}`+(pass?(more?' เก่งมาก! ไปด่านต่อไปกันเลย':' เก่งที่สุด! ผ่านครบทุกด่านแล้ว'):' ลองอีกครั้งนะ');
   const en=`You got ${s} stars out of ${QN}!`+(pass?(more?' Great job! On to the next level!':' Amazing! You finished every level!'):' Let\'s try again!');
-  setTimeout(()=>say(th,en),400);
+  const zh=`你得到了${s}颗星，一共${QN}颗。`+(pass?(more?'真棒！我们去下一关吧！':'太厉害了！你通过了所有关卡！'):'我们再试一次吧！');
+  setTimeout(()=>say(th,en,zh),400);
 }
 
 function renderReport(){
@@ -472,10 +482,10 @@ function renderReport(){
 document.addEventListener('click',e=>{
   audio();
   const lv=e.target.closest('[data-level]');
-  if(lv){const L=+lv.dataset.level;if(!unlocked(L)){boop();say('ต้องผ่านด่านก่อนหน้าก่อนนะ','Pass the level before first!');return}startLevel(L);return}
+  if(lv){const L=+lv.dataset.level;if(!unlocked(L)){boop();say('ต้องผ่านด่านก่อนหน้าก่อนนะ','Pass the level before first!','要先通过前面的关卡哦！');return}startLevel(L);return}
   const d=e.target.closest('[data-dir]');if(d){addArrow(d.dataset.dir);return}
   const b=e.target.closest('[data-blk]');if(b){removeAt(+b.dataset.blk);return}
-  const lg=e.target.closest('[data-lang]');if(lg){store.lang=lg.dataset.lang;save();renderHome();say('ภาษาไทย','English');return}
+  const lg=e.target.closest('[data-lang]');if(lg){store.lang=lg.dataset.lang;save();renderHome();say('ภาษาไทย','English','中文');return}
   const a=e.target.closest('[data-act]');if(!a)return;
   switch(a.dataset.act){
     case'home':if(G)G.runId++;stopTalk();renderHome();show('home');break;

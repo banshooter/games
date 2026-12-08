@@ -30,7 +30,12 @@
   .left { display: flex; gap: 10px; }
   #title { margin: 0; font-size: clamp(24px, 5vw, 44px); color: #ff8a3d; text-shadow: 0 3px 0 #fff; text-align: center; }
   #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 5px; gap: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
-  #lang button { border-radius: 999px; padding: 8px 16px; font-size: 20px; font-weight: 900; color: #8a7a6a; background: transparent; }
+  #lang button { border-radius: 999px; padding: 8px 16px; font-size: 20px; font-weight: 900; color: #8a7a6a; background: transparent; white-space: nowrap; }
+  @media (max-width: 640px) {
+    #lang button { padding: 6px 9px; font-size: 16px; }
+    #bar { flex-wrap: wrap; row-gap: 4px; }
+    #title { order: 3; flex-basis: 100%; }
+  }
   #lang button.on { background: #fff; color: #ff8a3d; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
 
   #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
@@ -116,6 +121,7 @@
     <div id="lang" role="group" aria-label="Language">
       <button data-lang="en">EN</button>
       <button data-lang="th">ไทย</button>
+      <button data-lang="zh">中文</button>
     </div>
   </div>
 
@@ -149,7 +155,13 @@ function thaiNumber(n) {
   const t = tens === 1 ? 'สิบ' : tens === 2 ? 'ยี่สิบ' : TH_DIGITS[tens] + 'สิบ';
   return t + (ones === 0 ? '' : ones === 1 ? 'เอ็ด' : TH_DIGITS[ones]);
 }
-const word = n => state.lang === 'th' ? thaiNumber(n) : String(n);
+const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+function zhNumber(n) {
+  if (n < 10) return ZH_DIGITS[n];
+  const tens = Math.floor(n / 10), ones = n % 10;
+  return (tens === 1 ? '' : ZH_DIGITS[tens]) + '十' + (ones ? ZH_DIGITS[ones] : '');
+}
+const word = n => state.lang === 'th' ? thaiNumber(n) : state.lang === 'zh' ? zhNumber(n) : String(n);
 
 const TEXT = {
   en: {
@@ -184,8 +196,24 @@ const TEXT = {
     noneRight: 'ไม่เป็นไรนะ ลองใหม่อีกครั้ง!',
     fresh: 'ตัวเลขชุดใหม่!',
   },
+  zh: {
+    title: '数字排队', up: '小 → 大', down: '大 → 小', shuffle: '换新数字',
+    small: '小', big: '大',
+    help: '点一点数字，排出你自己的一行。然后按下面的按钮检查吧！',
+    full: '现在按下面的按钮检查吧！',
+    intro: { up: '我们来把数字从小到大排好吧！', down: '我们来把数字从大到小排好吧！' },
+    ask:   { up: '哪个数字最小呢？', down: '哪个数字最大呢？' },
+    first: { up: n => `最小的是${n}。`, down: n => `最大的是${n}。` },
+    next:  n => `下一个是${n}。`,
+    last:  { up: n => `最后，最大的是${n}！`, down: n => `最后，最小的是${n}！` },
+    end:   { up: list => `${list}，从小到大！`, down: list => `${list}，从大到小！` },
+    allRight: '你做到了！排得完全正确！',
+    someRight: k => `你排对了${zhNumber(k)}个！我们再试一次吧！`,
+    noneRight: '哎呀！我们再试一次吧！',
+    fresh: '新的数字！',
+  },
 };
-const T = () => TEXT[state.lang];
+const T = () => TEXT[state.lang] || TEXT.en;
 
 /* ---------------- state ---------------- */
 const state = {
@@ -198,17 +226,20 @@ const state = {
 };
 
 /* ---------------- speech ---------------- */
-const voice = { en: null, th: null };
+const voice = { en: null, th: null, zh: null };
 function bestVoice(lang, preferred) {
   const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
   const local = all.filter(v => v.localService);
   const voices = local.length ? local : all;
-  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+  const plain = voices.filter(v => !/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/.test(v.name));
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || plain[0] || voices[0] || null;
 }
 function chooseVoice() {
   if (!('speechSynthesis' in window)) return;
   voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
   voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+  // Mandarin: mainland voice first (Tingting on Apple), never Cantonese
+  voice.zh = bestVoice('zh-CN', ['Tingting', 'Ting-Ting', 'Lili']) || bestVoice('zh-TW', ['Meijia', 'Mei-Jia']);
 }
 if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
 
@@ -217,13 +248,13 @@ function speak(text, lang = state.lang) {
   return new Promise(resolve => {
     let done = false;
     const finish = () => { if (!done) { done = true; resolve(); } };
-    setTimeout(finish, 900 + text.length * 85);
+    setTimeout(finish, 900 + text.length * (lang === 'zh' ? 260 : 85));
     if (!('speechSynthesis' in window)) return;
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+    u.lang = { th: 'th-TH', en: 'en-US', zh: 'zh-CN' }[lang] || 'en-US';
     if (voice[lang]) u.voice = voice[lang];
-    u.rate = lang === 'th' ? 1.0 : 1.05;
+    u.rate = { th: 1.0, en: 1.05, zh: 0.9 }[lang] || 1;
     u.pitch = 1.15;
     u.onend = finish;
     u.onerror = finish;
@@ -525,7 +556,7 @@ async function order(dir) {
 
   await bunnyHops(state.answer);
   await showSigns(state.answer, dir);
-  await speak(T().end[dir](state.answer.map(t => word(t.n)).join(state.lang === 'th' ? ' ' : ', ')));
+  await speak(T().end[dir](state.answer.map(t => word(t.n)).join(state.lang === 'th' ? ' ' : state.lang === 'zh' ? '，' : ', ')));
 
   // Back to how the top shelf looked: numbers she already used stay faded.
   state.pool.forEach(t => { t.el.classList.remove('done'); t.el.classList.toggle('used', !!t.used); });
@@ -589,12 +620,13 @@ $('#shuffle').addEventListener('click', () => { audio(); newNumbers(); popSound(
 $('#help').addEventListener('click', () => { audio(); speak(T().help); });
 document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => {
   setLang(b.dataset.lang);
-  speak(b.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', b.dataset.lang);
+  speak({ th: 'ภาษาไทย', en: 'English', zh: '中文' }[b.dataset.lang], b.dataset.lang);
 }));
 addEventListener('resize', () => { if (!state.busy) { clearFinale(); layout(); } });
 
 let savedLang = 'en';
 try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+if (!TEXT[savedLang]) savedLang = 'en';
 setLang(savedLang);
 layout();
 newNumbers();

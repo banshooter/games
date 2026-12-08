@@ -25,7 +25,7 @@
   .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:12px;gap:16px}
 
   /* home */
-  #home{justify-content:center;gap:clamp(16px,4vh,32px);text-align:center;position:relative}
+  #home{justify-content:safe center;overflow-y:auto;gap:clamp(16px,4vh,32px);text-align:center;position:relative}
   h1{margin:0;font-size:clamp(40px,8vw,76px);color:#fff;text-shadow:0 5px 0 var(--pink);line-height:1.1}
   .teaser{display:flex;gap:10px;font-size:clamp(34px,6vw,56px)}
   .teaser span{background:#fff;border-radius:20px;padding:6px 10px;box-shadow:0 5px 0 var(--line)}
@@ -38,8 +38,8 @@
   .lvl .st{font-size:20px;min-height:26px;letter-spacing:1px}
   .lvl.locked{background:rgba(255,255,255,.55);box-shadow:0 8px 0 rgba(0,0,0,.08);color:var(--soft)}
   .lvl.locked .n{opacity:.5}
-  .topright{position:absolute;top:12px;right:0;display:flex;gap:10px;align-items:center}
-  .seg{display:flex;background:rgba(255,255,255,.7);border-radius:999px;padding:5px;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .topright{position:static;width:100%;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+  .seg{display:flex;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,.7);border-radius:999px;padding:5px;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
   .seg button{border-radius:999px;padding:8px 14px;font-size:18px;font-weight:900;color:var(--soft);background:transparent}
   .seg button.on{background:#fff;color:var(--orange);box-shadow:0 3px 0 rgba(0,0,0,.12)}
   .round{width:60px;height:60px;border-radius:50%;background:#fff;font-size:30px;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.12);flex:none}
@@ -104,7 +104,7 @@
 <section id="home" class="screen">
   <div class="topright">
     <div class="seg" id="lang" role="group" aria-label="Language">
-      <button data-lang="th">ไทย</button><button data-lang="en">EN</button><button data-lang="both">ไทย+EN</button>
+      <button data-lang="th">ไทย</button><button data-lang="en">EN</button><button data-lang="zh">中文</button><button data-lang="both">ไทย+EN</button><button data-lang="zhth">中文+ไทย</button>
     </div>
     <button class="round" data-act="report" aria-label="Parent report">📋</button>
   </div>
@@ -157,17 +157,17 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 
 // ---------- pictures ----------
 const SETS={
-  fruit:[['🍎','แอปเปิ้ล','apple'],['🍌','กล้วย','banana'],['🍇','องุ่น','grapes'],['🍊','ส้ม','orange'],['🍓','สตรอว์เบอร์รี','strawberry'],['🍉','แตงโม','watermelon']],
-  animal:[['🐶','หมา','dog'],['🐱','แมว','cat'],['🐰','กระต่าย','bunny'],['🐸','กบ','frog'],['🐷','หมู','pig'],['🐮','วัว','cow']],
-  ride:[['🚗','รถยนต์','car'],['🚌','รถเมล์','bus'],['🚀','จรวด','rocket'],['🚂','รถไฟ','train'],['🚲','จักรยาน','bike'],['⛵','เรือ','boat']],
+  fruit:[['🍎','แอปเปิ้ล','apple','苹果'],['🍌','กล้วย','banana','香蕉'],['🍇','องุ่น','grapes','葡萄'],['🍊','ส้ม','orange','橘子'],['🍓','สตรอว์เบอร์รี','strawberry','草莓'],['🍉','แตงโม','watermelon','西瓜']],
+  animal:[['🐶','หมา','dog','小狗'],['🐱','แมว','cat','小猫'],['🐰','กระต่าย','bunny','小兔子'],['🐸','กบ','frog','青蛙'],['🐷','หมู','pig','小猪'],['🐮','วัว','cow','奶牛']],
+  ride:[['🚗','รถยนต์','car','汽车'],['🚌','รถเมล์','bus','公交车'],['🚀','จรวด','rocket','火箭'],['🚂','รถไฟ','train','火车'],['🚲','จักรยาน','bike','自行车'],['⛵','เรือ','boat','小船']],
 };
 // shapes carry colour + shape so level 5 can offer look-alike wrong answers
 const SHAPES=[];
-[['red','แดง',['🔴','🟥']],['blue','น้ำเงิน',['🔵','🟦']],['yellow','เหลือง',['🟡','🟨']],['green','เขียว',['🟢','🟩']]].forEach(([en,th,[c,s]])=>{
-  SHAPES.push({e:c,th:'วงกลมสี'+th,en:en+' circle',color:en,shape:'circle'});
-  SHAPES.push({e:s,th:'สี่เหลี่ยมสี'+th,en:en+' square',color:en,shape:'square'});
+[['red','แดง','红色',['🔴','🟥']],['blue','น้ำเงิน','蓝色',['🔵','🟦']],['yellow','เหลือง','黄色',['🟡','🟨']],['green','เขียว','绿色',['🟢','🟩']]].forEach(([en,th,zh,[c,s]])=>{
+  SHAPES.push({e:c,th:'วงกลมสี'+th,en:en+' circle',zh:zh+'的圆形',color:en,shape:'circle'});
+  SHAPES.push({e:s,th:'สี่เหลี่ยมสี'+th,en:en+' square',zh:zh+'的方形',color:en,shape:'square'});
 });
-const asItem=a=>Array.isArray(a)?{e:a[0],th:a[1],en:a[2]}:a;
+const asItem=a=>Array.isArray(a)?{e:a[0],th:a[1],en:a[2],zh:a[3]}:a;
 
 // ---------- levels ----------
 // units: the repeating core; missing: 'end' = what comes next, 'any' = a gap inside the row; n: answer choices
@@ -213,12 +213,19 @@ const save=()=>{try{localStorage.setItem('patternExam1',JSON.stringify(store))}c
 const unlocked=L=>store.unlockAll||L===0||store.best[L-1]>=PASS;
 
 // ---------- speech ----------
-const synth=window.speechSynthesis;let voice={th:null,en:null},tok=0;
+// voice setting -> languages spoken, in order
+const LANGS={th:['th'],en:['en'],zh:['zh'],both:['th','en'],zhth:['zh','th']};
+const langs=()=>LANGS[store.lang]||['th'];
+const L1=()=>langs()[0];
+const BCP={th:'th-TH',en:'en-US',zh:'zh-CN'},RATE={th:.9,en:.88,zh:.85},MS={th:120,en:120,zh:320};
+const synth=window.speechSynthesis;let voice={th:null,en:null,zh:null},tok=0;
 function pickVoices(){
-  if(!synth)return;const vs=synth.getVoices();
-  voice.th=vs.find(v=>/^th/i.test(v.lang))||null;
-  const en=vs.filter(v=>/^en/i.test(v.lang));
-  voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(v.lang))||en[0]||null;
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  voice.th=vs.find(v=>/^th/i.test(tag(v)))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v)));
+  voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en.find(v=>/en.US/i.test(tag(v)))||en[0]||null;
+  // Mandarin: mainland first, then Taiwan; never Cantonese (zh-HK)
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao|Yunxi|普通话/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v)))||vs.find(v=>/^zh-TW/i.test(tag(v)))||vs.find(v=>/^(zh|cmn)/i.test(tag(v))&&!/HK|yue/i.test(tag(v)))||null;
 }
 if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
 // lines: [[lang,text,onstart?],...]
@@ -227,18 +234,17 @@ function speakLines(lines,done){
   const finish=()=>{if(t!==tok)return;tok++;$('#say').classList.remove('talking');done&&done()};
   if(!synth||!lines.length){lines.forEach(l=>l[2]&&l[2]());setTimeout(finish,1200);return}
   synth.cancel();$('#say').classList.add('talking');
-  const fb=setTimeout(finish,3000+lines.reduce((s,l)=>s+l[1].length*120,0));
+  const fb=setTimeout(finish,3000+lines.reduce((s,l)=>s+l[1].length*MS[l[0]],0));
   lines.forEach(([l,text,onstart],i)=>{
-    const u=new SpeechSynthesisUtterance(text);u.lang=l==='th'?'th-TH':'en-US';if(voice[l])u.voice=voice[l];
-    u.rate=l==='th'?.9:.88;u.pitch=1.1;
+    const u=new SpeechSynthesisUtterance(text);u.lang=BCP[l];if(voice[l])u.voice=voice[l];
+    u.rate=RATE[l];u.pitch=1.1;
     if(onstart)u.onstart=()=>{if(t===tok)onstart()};
     if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}
     synth.speak(u);
   });
 }
-function say(th,en,done){
-  const lines=[];if(store.lang!=='en')lines.push(['th',th]);if(store.lang!=='th')lines.push(['en',en]);
-  speakLines(lines,done);
+function say(th,en,zh,done){
+  const t={th,en,zh};speakLines(langs().map(l=>[l,t[l]]),done);
 }
 const stopTalk=()=>{tok++;synth&&synth.cancel();$('#say').classList.remove('talking')};
 
@@ -275,7 +281,7 @@ function renderHome(){
 }
 
 let ex=null; // {L, i, q, score, results:[], busy}
-function startLevel(L){ex={L,i:0,score:0,results:[],busy:false};show('exam');$('#lvltag').textContent=(store.lang==='en'?'Level ':'ด่าน ')+(L+1);nextQ()}
+function startLevel(L){ex={L,i:0,score:0,results:[],busy:false};show('exam');$('#lvltag').textContent={th:'ด่าน '+(L+1),en:'Level '+(L+1),zh:'第 '+(L+1)+' 关'}[L1()];nextQ()}
 function nextQ(){
   ex.q=makeQuestion(ex.L);ex.busy=false;renderQ();ask();
 }
@@ -287,8 +293,8 @@ function renderQ(){
 }
 function ask(){
   const q=ex.q;
-  if(q.missing==='end')say('อะไรมาต่อ?','What comes next?');
-  else say('อะไรหายไป?','What is missing?');
+  if(q.missing==='end')say('อะไรมาต่อ?','What comes next?','接下来是什么？');
+  else say('อะไรหายไป?','What is missing?','少了什么？');
 }
 function pick(i,btn){
   if(ex.busy)return;const q=ex.q,it=q.options[i];
@@ -299,14 +305,14 @@ function pick(i,btn){
     renderDotsOnly();
     // read the finished row aloud, lifting each card as it is named
     const cells=[...document.querySelectorAll('#row .cell')];
-    const lang=store.lang==='en'?'en':'th';
-    const lines=[[lang,lang==='th'?rnd(['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!']):rnd(['Great job!','You got it!','Yes!'])]];
+    const lang=L1();
+    const lines=[[lang,rnd({th:['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!'],en:['Great job!','You got it!','Yes!'],zh:['真棒！','答对了！','太好了！']}[lang])]];
     q.seq.forEach((x,k)=>lines.push([lang,x[lang],()=>{cells.forEach(c=>c.classList.remove('lit'));cells[k].classList.add('lit');tick()}]));
     speakLines(lines,()=>{cells.forEach(c=>c.classList.remove('lit'));setTimeout(advance,500)});
   }else{
     q.tries++;boop();btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');
     if(q.tries>=2){const k=q.options.indexOf(q.answer);document.querySelector(`[data-opt="${k}"]`).classList.add('hint')}
-    say(`ยังไม่ใช่ ลองใหม่นะ`,`Not quite. Try again!`);
+    say(`ยังไม่ใช่ ลองใหม่นะ`,`Not quite. Try again!`,'不对哦，再试一次！');
   }
 }
 function renderDotsOnly(){document.querySelectorAll('#dots .dot').forEach((d,i)=>{d.className='dot '+(i<ex.results.length?(ex.results[i]?'ok':'miss'):'')})}
@@ -322,7 +328,8 @@ function finish(){
   if(pass){fanfare();confetti(160)}
   const th=`ได้ ${s} ดาว จาก ${QN}`+(pass?(more?' เก่งมาก! ไปด่านต่อไปกันเลย':' เก่งที่สุด! ผ่านครบทุกด่านแล้ว'):' ลองอีกครั้งนะ');
   const en=`You got ${s} stars out of ${QN}!`+(pass?(more?' Great job! On to the next level!':' Amazing! You finished every level!'):' Let\'s try again!');
-  setTimeout(()=>say(th,en),400);
+  const zh=`你得到了${s}颗星，一共${QN}颗。`+(pass?(more?'真棒！我们去下一关吧！':'太厉害了！你通过了所有关卡！'):'我们再试一次吧！');
+  setTimeout(()=>say(th,en,zh),400);
 }
 
 // ---------- report ----------
@@ -335,9 +342,9 @@ function renderReport(){
 document.addEventListener('click',e=>{
   audio();
   const lv=e.target.closest('[data-level]');
-  if(lv){const L=+lv.dataset.level;if(!unlocked(L)){boop();say('ต้องผ่านด่านก่อนหน้าก่อนนะ','Pass the level before first!');return}startLevel(L);return}
+  if(lv){const L=+lv.dataset.level;if(!unlocked(L)){boop();say('ต้องผ่านด่านก่อนหน้าก่อนนะ','Pass the level before first!','要先通过前面的关卡哦！');return}startLevel(L);return}
   const o=e.target.closest('[data-opt]');if(o){pick(+o.dataset.opt,o);return}
-  const lg=e.target.closest('[data-lang]');if(lg){store.lang=lg.dataset.lang;save();renderHome();say('ภาษาไทย','English');return}
+  const lg=e.target.closest('[data-lang]');if(lg){store.lang=lg.dataset.lang;save();renderHome();say('ภาษาไทย','English','中文');return}
   const a=e.target.closest('[data-act]');if(!a)return;
   switch(a.dataset.act){
     case'home':stopTalk();renderHome();show('home');break;

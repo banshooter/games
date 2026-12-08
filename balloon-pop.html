@@ -124,7 +124,8 @@
   }
   .modes { display: flex; flex-wrap: wrap; gap: 20px; width: 100%; max-width: 880px; justify-content: center; }
   #lang { display: flex; background: rgba(255,255,255,.7); border-radius: 999px; padding: 6px; gap: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
-  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; }
+  #lang button { border-radius: 999px; padding: 10px 26px; font-size: 26px; font-weight: 900; color: #6a6a8a; background: transparent; white-space: nowrap; }
+  @media (max-width: 640px) { #lang button { padding: 8px 16px; font-size: 21px; } }
   #lang button.on { background: #fff; color: #ff6fb5; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
   .mode {
     width: 200px;
@@ -170,6 +171,7 @@
     <div id="lang" role="group" aria-label="Language">
       <button data-lang="en">English</button>
       <button data-lang="th">ไทย</button>
+      <button data-lang="zh">中文</button>
     </div>
     <div class="modes">
       <button class="mode" data-mode="free"    style="--edge:#ff9f1a"><span class="icon">🎈</span>Pop!</button>
@@ -219,6 +221,16 @@ POOLS.minus = Array.from({ length: 10 }, (_, i) => String(i));
 const MATH_MODES = ['math', 'minus'];
 const isMath = () => MATH_MODES.includes(state.mode);
 const TH_COLORS = { red: 'แดง', orange: 'ส้ม', yellow: 'เหลือง', green: 'เขียว', blue: 'ฟ้า', purple: 'ม่วง', pink: 'ชมพู' };
+const ZH_COLORS = { red: '红色', orange: '橙色', yellow: '黄色', green: '绿色', blue: '蓝色', purple: '紫色', pink: '粉色' };
+const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+// 0–99 in Mandarin words
+function zhNumber(n) {
+  if (n < 10) return ZH_DIGITS[n];
+  if (n >= 100) return String(n);
+  const tens = Math.floor(n / 10), ones = n % 10;
+  return (tens === 1 ? '' : ZH_DIGITS[tens]) + '十' + (ones ? ZH_DIGITS[ones] : '');
+}
+const ZH_PRAISE = ['真棒！', '太好了！', '答对了！', '好厉害！', '耶！'];
 const TH_DIGITS = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
 // 0–99 as Thai words, so the voice never has to guess how to read a digit.
 function thaiNumber(n) {
@@ -228,7 +240,7 @@ function thaiNumber(n) {
   const t = tens === 1 ? 'สิบ' : tens === 2 ? 'ยี่สิบ' : TH_DIGITS[tens] + 'สิบ';
   return t + (ones === 0 ? '' : ones === 1 ? 'เอ็ด' : TH_DIGITS[ones]);
 }
-// Modes that follow the English / ไทย switch. ABC is always English and ก–ฮ always Thai.
+// Modes that follow the English / ไทย / 中文 switch. ABC is always English and ก–ฮ always Thai.
 const LANG_MODES = ['free', 'colors', 'numbers', 'math', 'minus'];
 const TH_PRAISE = ['เก่งมาก!', 'เยี่ยมเลย!', 'ถูกต้อง!', 'สุดยอด!', 'เก่งจัง!', 'เย้!'];
 // Letters that text-to-speech tends to mispronounce on their own.
@@ -245,7 +257,7 @@ const state = {
   targetSince: 0,
   revealed: false,
   hearts: 3,
-  lang: 'en',         // en | th, from the menu switch
+  lang: 'en',         // en | th | zh, from the menu switch
   over: false,        // game-over screen is showing   // the target is only shown after tapping the prompt
   stars: 0,
   balloons: [],
@@ -257,18 +269,21 @@ let W = innerWidth, H = innerHeight;
 addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
 
 /* ---------------- speech ---------------- */
-const voice = { en: null, th: null };
+const voice = { en: null, th: null, zh: null };
 function bestVoice(lang, preferred) {
   const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.replace('_', '-').startsWith(lang));
   // On-device voices start speaking right away; network voices (e.g. Chrome's "Google ...") lag.
   const local = all.filter(v => v.localService);
   const voices = local.length ? local : all;
-  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || voices[0] || null;
+  const plain = voices.filter(v => !/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/.test(v.name));
+  return preferred.map(n => voices.find(v => v.name.includes(n))).find(Boolean) || plain[0] || voices[0] || null;
 }
 function chooseVoice() {
   if (!('speechSynthesis' in window)) return;
   voice.en = bestVoice('en', ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena']);
   voice.th = bestVoice('th', ['Kanya', 'Narisa']);
+  // Mandarin: mainland voice first (Tingting on Apple), never Cantonese
+  voice.zh = bestVoice('zh-CN', ['Tingting', 'Ting-Ting', 'Lili']) || bestVoice('zh-TW', ['Meijia', 'Mei-Jia']);
 }
 if ('speechSynthesis' in window) {
   chooseVoice();
@@ -279,9 +294,9 @@ function say(text, lang = 'en') {
   // Cancelling when nothing is playing adds a noticeable pause before the next line in Safari.
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'th' ? 'th-TH' : 'en-US';
+  u.lang = { th: 'th-TH', en: 'en-US', zh: 'zh-CN' }[lang] || 'en-US';
   if (voice[lang]) u.voice = voice[lang];
-  u.rate = lang === 'th' ? 1.0 : 1.1;
+  u.rate = { th: 1.0, en: 1.1, zh: 0.95 }[lang] || 1;
   u.pitch = 1.15;
   speechSynthesis.speak(u);
 }
@@ -422,14 +437,18 @@ function hit(b) {
     loseHeart();
     if (state.hearts === 0) { gameOver(); return; }
     if (isThai()) talk(`นั่นคือ ${valueName(b.value)} ${ask()}`);
+    else if (isZh()) talk(`那是${valueName(b.value)}。${ask()}`);
     else if (isMath()) talk(`That's ${b.value}. ${ask()}`);
     else talk(`That's ${valueName(b.value)}. Find ${valueName(state.target)}!`);
   }
 }
 
 /* ---------------- language ---------------- */
-const isThai = () => state.mode === 'thai' || (state.lang === 'th' && LANG_MODES.includes(state.mode));
-const talk = text => say(text, isThai() ? 'th' : 'en');
+// the language the voice uses right now
+const vlang = () => state.mode === 'thai' ? 'th' : LANG_MODES.includes(state.mode) ? state.lang : 'en';
+const isThai = () => vlang() === 'th';
+const isZh = () => vlang() === 'zh';
+const talk = text => say(text, vlang());
 
 function setLang(lang) {
   state.lang = lang;
@@ -438,14 +457,14 @@ function setLang(lang) {
 }
 
 function colorName(name) {
-  return isThai() ? 'สี' + TH_COLORS[name] : name;
+  return isThai() ? 'สี' + TH_COLORS[name] : isZh() ? ZH_COLORS[name] : name;
 }
 
 // How the voice names a balloon's value in the current language.
 function valueName(v) {
   if (state.mode === 'thai') return THAI_NAMES[v];
   if (state.mode === 'colors') return colorName(v);
-  if (state.mode === 'numbers' || isMath()) return isThai() ? thaiNumber(Number(v)) : v;
+  if (state.mode === 'numbers' || isMath()) return isThai() ? thaiNumber(Number(v)) : isZh() ? zhNumber(Number(v)) : v;
   return spoken(v);
 }
 
@@ -465,11 +484,12 @@ function loseHeart() {
 function gameOver() {
   state.over = true;
   const thai = isThai();
-  $('#gameover .title').textContent = thai ? 'จบเกม!' : 'Game Over!';
+  $('#gameover .title').textContent = thai ? 'จบเกม!' : isZh() ? '游戏结束！' : 'Game Over!';
   $('#finalStars').textContent = state.stars;
   $('#gameover').hidden = false;
   tone(392, 0, 0.3, 'triangle', 0.2); tone(330, 0.25, 0.3, 'triangle', 0.2); tone(262, 0.5, 0.5, 'triangle', 0.2);
   if (thai) talk(`จบเกม! ได้ ${thaiNumber(state.stars)} ดาว เก่งมาก!`);
+  else if (isZh()) talk(`游戏结束！你得到了${zhNumber(state.stars)}颗星，真棒！`);
   else talk(`Game over! You got ${state.stars} ${state.stars === 1 ? 'star' : 'stars'}. Great try!`);
   state.overTimer = setTimeout(showMenu, GAME_OVER_MS);
 }
@@ -483,10 +503,12 @@ function ask() {
   if (isMath()) {
     const [a, b] = state.question;
     const plus = state.mode === 'math';
+    if (isZh()) return `${zhNumber(a)}${plus ? '加' : '减'}${zhNumber(b)}等于几？`;
     return th ? `${thaiNumber(a)} ${plus ? 'บวก' : 'ลบ'} ${thaiNumber(b)} ได้เท่าไหร่`
               : `What is ${a} ${plus ? 'plus' : 'minus'} ${b}?`;
   }
   const name = valueName(state.target);
+  if (isZh()) return state.mode === 'colors' ? `找到${name}的气球！` : state.mode === 'numbers' ? `找到数字${name}！` : `找到${name}！`;
   if (state.mode === 'colors') return th ? `หาลูกโป่ง${name}` : `Pop the ${name} balloon!`;
   if (state.mode === 'numbers') return th ? `หาเลข${name}` : `Pop the ${name}!`;
   return th ? `หา ${name}` : `Pop the ${name}!`;
@@ -519,7 +541,7 @@ function newTarget() {
 function renderPrompt() {
   const p = $('#prompt');
   if (state.mode === 'free') {
-    p.innerHTML = `🔊 <span class="word">${isThai() ? 'ป๊อปให้หมดเลย!' : 'Pop them all!'}</span>`;
+    p.innerHTML = `🔊 <span class="word">${isThai() ? 'ป๊อปให้หมดเลย!' : isZh() ? '全部戳破吧！' : 'Pop them all!'}</span>`;
   } else if (isMath()) {
     // The question is always visible; only its answer is on the balloons.
     p.innerHTML = `🔊 <span class="big">${state.question[0]} ${state.mode === 'math' ? '+' : '−'} ${state.question[1]} = <span class="hidden">?</span></span>`;
@@ -536,7 +558,7 @@ function renderPrompt() {
 }
 
 function announce() {
-  if (state.mode === 'free') talk(isThai() ? 'ป๊อปลูกโป่งให้หมดเลย!' : 'Pop all the balloons!');
+  if (state.mode === 'free') talk(isThai() ? 'ป๊อปลูกโป่งให้หมดเลย!' : isZh() ? '把气球全部戳破吧！' : 'Pop all the balloons!');
   else talk(ask());
 }
 
@@ -548,11 +570,13 @@ function correct(b) {
     cheerSound(true);
     confettiRain();
     if (isThai()) talk(`เย้! ได้ ${thaiNumber(state.stars)} ดาวแล้ว! ${ask()}`);
+    else if (isZh()) talk(`太好了！得到${zhNumber(state.stars)}颗星了！${ask()}`);
     else talk(`Hooray! ${state.stars} stars! ${ask()}`);
   } else {
     cheerSound(false);
     burst(b.cx, b.cy, COLORS.map(c => c.hex), 30, 650, 9);
     if (isThai()) talk(`${pick(TH_PRAISE)} ${ask()}`);
+    else if (isZh()) talk(`${pick(ZH_PRAISE)}${ask()}`);
     else talk(`${pick(PRAISE)} ${ask()}`);
   }
 }
@@ -688,11 +712,12 @@ document.querySelectorAll('.mode').forEach(btn => {
 document.querySelectorAll('#lang button').forEach(btn => {
   btn.addEventListener('click', () => {
     setLang(btn.dataset.lang);
-    say(btn.dataset.lang === 'th' ? 'ภาษาไทย' : 'English', btn.dataset.lang);
+    say({ th: 'ภาษาไทย', en: 'English', zh: '中文' }[btn.dataset.lang], btn.dataset.lang);
   });
 });
 let savedLang = 'en';
 try { savedLang = localStorage.getItem('balloonPopLang') || 'en'; } catch (e) {}
+if (!['en', 'th', 'zh'].includes(savedLang)) savedLang = 'en';
 setLang(savedLang);
 $('#home').addEventListener('click', showMenu);
 $('#gameover').addEventListener('click', showMenu);
