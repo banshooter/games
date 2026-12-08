@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>汉字乐园</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5.0/dist/hanzi-writer.min.js"></script>
+<style>
+  :root{
+    --paper1:#fff6e6; --paper2:#ffe6cf; --ink:#3a2a22; --soft:#8a7464; --line:#f0d9c2;
+    --red:#d8402f; --red-deep:#a92a1c; --gold:#f2b01e; --jade:#2f9e7a; --jade-deep:#1d7458; --blue:#3f86d6;
+    /* standard Kai (楷体) shapes are what kids learn to read and write */
+    --kai:"Kaiti SC","STKaiti","KaiTi","楷体","Noto Serif SC",serif;
+    --font:"Arial Rounded MT Bold","PingFang SC","Hiragino Sans GB","Noto Sans SC","Mali",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:linear-gradient(var(--paper1),var(--paper2));overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+  button{font-family:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:14px;overflow-y:auto}
+  .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 var(--line);flex:none}
+  .round:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+  .bar{width:100%;display:flex;align-items:center;gap:10px;flex:none}
+  .tag{font-size:22px;font-weight:900;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--line)}
+  .spacer{flex:1}
+
+  /* home */
+  #home{justify-content:safe center}
+  h1{margin:0;font-family:var(--kai);font-size:clamp(52px,10vw,92px);color:var(--red);letter-spacing:.08em;line-height:1.1;text-shadow:0 4px 0 #fff}
+  .seal{display:inline-grid;place-items:center;width:1.1em;height:1.1em;background:var(--red);color:#fff;border-radius:.18em;margin-left:.1em;font-size:.6em;vertical-align:middle;text-shadow:none}
+  .levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:min(100%,720px)}
+  @media (max-width:560px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .lvl{background:#fff;border-radius:26px;padding:14px 8px 12px;box-shadow:0 7px 0 var(--red);display:flex;flex-direction:column;align-items:center;gap:4px}
+  .lvl:active{transform:translateY(5px);box-shadow:0 2px 0 var(--red)}
+  .lvl .chars{font-family:var(--kai);font-size:clamp(30px,6vw,44px);letter-spacing:.06em;line-height:1.2}
+  .lvl .pics{font-size:24px}
+  .lvl .name{font-size:16px;color:var(--soft);font-weight:700}
+  .lvl .st{font-size:15px;min-height:20px}
+
+  /* level menu */
+  .lvltitle{font-family:var(--kai);font-size:clamp(34px,6vw,52px);margin:0;color:var(--red)}
+  .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(100%,560px)}
+  .mode{background:#fff;border-radius:28px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 0 var(--c)}
+  .mode:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .mode .ic{font-size:52px;line-height:1}
+  .mode b{font-family:var(--kai);font-size:32px}
+  .mode small{font-size:14px;color:var(--soft)}
+  .mode .st{font-size:15px;min-height:20px}
+
+  /* learn */
+  #learn .card{flex:1;min-height:0;width:min(100%,520px);background:#fff;border-radius:32px;box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px}
+  .pinyin{font-size:clamp(26px,5vh,40px);color:var(--red);font-weight:700;min-height:1.2em}
+  .bigchar{font-family:var(--kai);font-size:clamp(120px,32vh,260px);line-height:1;color:var(--ink)}
+  .pic{font-size:clamp(56px,11vh,96px);line-height:1}
+  .meaning{font-size:20px;color:var(--soft);min-height:1.3em}
+  .navrow{display:flex;gap:16px;align-items:center;flex:none}
+  .big{width:84px;height:84px;border-radius:28px;background:#fff;font-size:40px;box-shadow:0 7px 0 var(--line)}
+  .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--line)}
+  .big.red{background:var(--red);color:#fff;box-shadow:0 7px 0 var(--red-deep)}
+  .big.jade{background:var(--jade);color:#fff;box-shadow:0 7px 0 var(--jade-deep)}
+  .count{font-size:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+
+  /* quiz */
+  .dots{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .dot{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.8);border:3px solid #fff}
+  .dot.cur{border-color:var(--red)}
+  .dot.ok{background:var(--jade);border-color:var(--jade)}
+  .dot.miss{background:var(--gold);border-color:var(--gold)}
+  .qwrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,5vh,44px)}
+  .qpic{font-size:clamp(90px,22vh,170px);line-height:1;background:#fff;border-radius:36px;padding:18px 30px;box-shadow:0 8px 0 var(--line)}
+  .qlisten{width:clamp(130px,24vh,190px);height:clamp(130px,24vh,190px);border-radius:50%;background:var(--gold);font-size:clamp(60px,11vh,90px);box-shadow:0 9px 0 #c98a00}
+  .qlisten:active{transform:translateY(6px);box-shadow:0 3px 0 #c98a00}
+  .qlisten.talking{animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,3vw,26px)}
+  .opt{--s:clamp(96px,17vw,150px);width:var(--s);height:var(--s);border-radius:28%;background:#fff;font-family:var(--kai);font-size:calc(var(--s)*.66);line-height:1;
+    box-shadow:0 9px 0 var(--red);display:grid;place-items:center;color:var(--ink)}
+  .opt:active{transform:translateY(6px);box-shadow:0 3px 0 var(--red)}
+  .opt.right{background:var(--jade);color:#fff;box-shadow:0 9px 0 var(--jade-deep);animation:pop .5s}
+  .opt.shake{animation:shake .45s}
+  .opt.hint{animation:glow 1s infinite}
+  @keyframes pop{50%{transform:scale(1.15)}}
+  @keyframes shake{20%,60%{transform:translateX(-12px) rotate(-5deg)}40%,80%{transform:translateX(12px) rotate(5deg)}}
+  @keyframes glow{50%{box-shadow:0 9px 0 var(--red),0 0 0 12px rgba(242,176,30,.75)}}
+
+  /* write: a 田字格 practice square, like a Chinese exercise book */
+  #write .wwrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+  .grid{position:relative;width:var(--gs);height:var(--gs);background:#fff;border:4px solid var(--red);border-radius:10px;box-shadow:0 8px 0 var(--line)}
+  .grid svg.guide{position:absolute;inset:0;width:100%;height:100%}
+  #writer{position:absolute;inset:0}
+  .wmsg{font-size:18px;color:var(--soft);text-align:center;min-height:1.4em;max-width:420px}
+
+  /* result */
+  #result{justify-content:center;text-align:center;gap:22px}
+  .bigstars{font-size:clamp(40px,8vw,72px);letter-spacing:4px}
+  .bigstars .off{filter:grayscale(1);opacity:.3}
+  .score{font-size:clamp(28px,5vw,44px);font-weight:900;background:#fff;border-radius:24px;padding:12px 28px;box-shadow:0 6px 0 var(--line)}
+  .actions{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+  /* settings */
+  #settings{position:fixed;inset:0;background:rgba(58,42,34,.45);display:grid;place-items:center;padding:16px;z-index:5}
+  .sheet{background:#fff;border-radius:24px;padding:20px 22px;width:min(560px,100%);max-height:calc(100% - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px}
+  .sheet h2{margin:0;font-size:24px}
+  .sheet h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;color:var(--soft)}
+  .sheet p{margin:0;font-size:14px;line-height:1.55;color:var(--soft)}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:3px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font-size:17px;font-weight:700}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .done{align-self:flex-end;background:var(--jade);color:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:4}
+  @media (max-width:560px){
+    .big{width:70px;height:70px;font-size:32px;border-radius:24px}.navrow{gap:10px}
+    .opts.four{display:grid;grid-template-columns:repeat(2,auto)}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="bar"><a class="round" href="index.html" aria-label="All games">🏠</a><span class="spacer"></span><button class="round" data-act="settings" aria-label="Settings">⚙️</button></div>
+  <h1>汉字乐园<span class="seal">字</span></h1>
+  <div class="levels" id="levels"></div>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="home" aria-label="Back">⬅️</button><span class="spacer"></span></div>
+  <h2 class="lvltitle" id="lvlTitle"></h2>
+  <div class="modes">
+    <button class="mode" data-mode="learn" style="--c:var(--red)"><span class="ic">📖</span><b>认一认</b><small>Learn · เรียนรู้</small></button>
+    <button class="mode" data-mode="listen" style="--c:var(--gold)"><span class="ic">👂</span><b>听一听</b><small>Listen &amp; find · ฟังแล้วหา</small><span class="st" id="stListen"></span></button>
+    <button class="mode" data-mode="picture" style="--c:var(--blue)"><span class="ic">🖼️</span><b>看一看</b><small>Picture match · ดูรูปจับคู่</small><span class="st" id="stPicture"></span></button>
+    <button class="mode" data-mode="write" style="--c:var(--jade)"><span class="ic">✍️</span><b>写一写</b><small>Trace strokes · ฝึกเขียน</small></button>
+  </div>
+</section>
+
+<section id="learn" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="menu" aria-label="Back">⬅️</button><span class="tag" id="learnTag"></span><span class="spacer"></span><span class="count" id="learnCount"></span></div>
+  <button class="card" data-act="sayCard" aria-label="Say it">
+    <span class="pinyin" id="lPin"></span><span class="bigchar" id="lChar"></span><span class="pic" id="lPic"></span><span class="meaning" id="lMean"></span>
+  </button>
+  <div class="navrow">
+    <button class="big" data-act="prev" aria-label="Previous">◀</button>
+    <button class="big red" data-act="sayCard" aria-label="Say it">🔊</button>
+    <button class="big jade" data-act="writeThis" aria-label="Write this character">✍️</button>
+    <button class="big" data-act="next" aria-label="Next">▶</button>
+  </div>
+</section>
+
+<section id="quiz" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="menu" aria-label="Back">⬅️</button><span class="tag" id="quizTag"></span><div class="dots" id="dots"></div></div>
+  <div class="qwrap">
+    <div id="qTop"></div>
+    <div class="opts" id="opts"></div>
+  </div>
+</section>
+
+<section id="write" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="writeBack" aria-label="Back">⬅️</button><span class="tag" id="writeTag"></span><span class="spacer"></span><span class="count" id="writeCount"></span></div>
+  <div class="wwrap">
+    <div class="pinyin" id="wPin"></div>
+    <div class="grid" id="grid">
+      <svg class="guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 50H100M50 0V100" stroke="#e8a59b" stroke-width=".8" stroke-dasharray="3 3"/>
+        <path d="M0 0L100 100M100 0L0 100" stroke="#f3cfc8" stroke-width=".6" stroke-dasharray="2 3"/>
+      </svg>
+      <div id="writer"></div>
+    </div>
+    <div class="wmsg" id="wMsg"></div>
+    <div class="navrow">
+      <button class="big" data-act="wPrev" aria-label="Previous">◀</button>
+      <button class="big red" data-act="wShow" aria-label="Show the strokes">👀</button>
+      <button class="big jade" data-act="wTrace" aria-label="Trace it again">✍️</button>
+      <button class="big" data-act="wNext" aria-label="Next">▶</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="bigstars" id="bigstars"></div>
+  <div class="score" id="score"></div>
+  <div class="actions">
+    <button class="big" data-act="menu" aria-label="Back">🏠</button>
+    <button class="big jade" data-act="again" aria-label="Play again">🔁</button>
+  </div>
+</section>
+
+<div id="settings" hidden>
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <h2>设置 · ตั้งค่า · Settings</h2>
+    <div><h3>PINYIN 拼音</h3><div class="seg" id="setPin"></div></div>
+    <div><h3>ALSO SAY THE MEANING IN · พูดความหมายเป็น</h3><div class="seg" id="setMean"></div></div>
+    <p id="voiceInfo"></p>
+    <p>Characters are read in Mandarin with a word they belong to, e.g. "山，大山的山", so a single character is never ambiguous. 写一写 (tracing) loads stroke data from the internet the first time each character is used.</p>
+    <button class="done" data-act="closeSettings">好了 · Done</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// [character, pinyin, picture, word it is read with, Thai meaning, English meaning]
+const LEVELS=[
+  {name:'数字',th:'ตัวเลข',en:'Numbers',chars:[
+    ['一','yī','1️⃣','','หนึ่ง','one'],['二','èr','2️⃣','','สอง','two'],['三','sān','3️⃣','','สาม','three'],['四','sì','4️⃣','','สี่','four'],['五','wǔ','5️⃣','','ห้า','five'],
+    ['六','liù','6️⃣','','หก','six'],['七','qī','7️⃣','','เจ็ด','seven'],['八','bā','8️⃣','','แปด','eight'],['九','jiǔ','9️⃣','','เก้า','nine'],['十','shí','🔟','','สิบ','ten']]},
+  {name:'大自然',th:'ธรรมชาติ',en:'Nature',chars:[
+    ['日','rì','☀️','日出','ดวงอาทิตย์','sun'],['月','yuè','🌙','月亮','ดวงจันทร์','moon'],['山','shān','⛰️','大山','ภูเขา','mountain'],['水','shuǐ','💧','喝水','น้ำ','water'],['火','huǒ','🔥','大火','ไฟ','fire'],
+    ['木','mù','🪵','木头','ไม้','wood'],['石','shí','🪨','石头','หิน','stone'],['田','tián','🌾','田地','ทุ่งนา','field'],['雨','yǔ','🌧️','下雨','ฝน','rain'],['云','yún','☁️','白云','เมฆ','cloud']]},
+  {name:'我的身体',th:'ร่างกาย',en:'My body',chars:[
+    ['人','rén','🧍','大人','คน','person'],['口','kǒu','👄','开口','ปาก','mouth'],['手','shǒu','✋','小手','มือ','hand'],['目','mù','👁️','耳目','ตา','eye'],['耳','ěr','👂','耳朵','หู','ear'],
+    ['足','zú','🦶','足球','เท้า','foot'],['牙','yá','🦷','牙齿','ฟัน','tooth'],['心','xīn','❤️','爱心','หัวใจ','heart'],['大','dà','🐘','大象','ใหญ่','big'],['小','xiǎo','🐭','小鸟','เล็ก','small']]},
+  {name:'动物',th:'สัตว์',en:'Animals',chars:[
+    ['马','mǎ','🐴','小马','ม้า','horse'],['牛','niú','🐮','奶牛','วัว','cow'],['羊','yáng','🐑','小羊','แกะ','sheep'],['鱼','yú','🐟','小鱼','ปลา','fish'],['鸟','niǎo','🐦','小鸟','นก','bird'],
+    ['虫','chóng','🐛','虫子','หนอน','bug'],['猫','māo','🐱','小猫','แมว','cat'],['狗','gǒu','🐶','小狗','หมา','dog'],['兔','tù','🐰','兔子','กระต่าย','rabbit'],['龙','lóng','🐉','小龙','มังกร','dragon']]},
+  {name:'我的家',th:'บ้านของฉัน',en:'My home',chars:[
+    ['爸','bà','👨','爸爸','พ่อ','dad'],['妈','mā','👩','妈妈','แม่','mum'],['我','wǒ','🙋','我们','ฉัน','me'],['你','nǐ','👉','你好','เธอ','you'],['好','hǎo','👍','你好','ดี','good'],
+    ['家','jiā','🏠','回家','บ้าน','home'],['门','mén','🚪','大门','ประตู','door'],['车','chē','🚗','汽车','รถ','car'],['书','shū','📖','看书','หนังสือ','book'],['花','huā','🌸','花朵','ดอกไม้','flower']]},
+  {name:'方向和颜色',th:'ทิศทางและสี',en:'Places & colours',chars:[
+    ['上','shàng','⬆️','上面','ข้างบน','up'],['下','xià','⬇️','下面','ข้างล่าง','down'],['左','zuǒ','⬅️','左边','ซ้าย','left'],['右','yòu','➡️','右边','ขวา','right'],['中','zhōng','🎯','中间','ตรงกลาง','middle'],
+    ['天','tiān','🌤️','天空','ท้องฟ้า','sky'],['星','xīng','⭐','星星','ดาว','star'],['红','hóng','🍎','红色','สีแดง','red'],['白','bái','⚪','白色','สีขาว','white'],['米','mǐ','🍚','大米','ข้าว','rice']]},
+];
+const QN=8;
+const item=a=>({c:a[0],py:a[1],pic:a[2],w:a[3],th:a[4],en:a[5]});
+const phrase=it=>it.w?`${it.c}，${it.w}的${it.c}`:it.c; // how a character is read aloud
+
+// ---------- storage ----------
+let store={pinyin:true,mean:'th',best:{}};
+try{Object.assign(store,JSON.parse(localStorage.getItem('hanzi1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hanzi1',JSON.stringify(store))}catch(e){}};
+
+// ---------- speech ----------
+const synth=window.speechSynthesis;let voice={zh:null,th:null,en:null},tok=0;
+function pickVoices(){
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  const odd=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao|普通话/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!odd.test(v.name))||vs.find(v=>/^zh-TW/i.test(tag(v))&&!odd.test(v.name))||null;
+  voice.th=vs.find(v=>/^th/i.test(tag(v)))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v))&&!odd.test(v.name));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en[0]||null;
+  $('#voiceInfo').textContent=voice.zh?`普通话声音 / Mandarin voice: ${voice.zh.name}`:'No Mandarin voice found on this device. iPad/iPhone: Settings › Accessibility › Spoken Content › Voices › Chinese (China mainland) › Tingting.';
+}
+if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+// lines: [[lang,text],...]
+function speak(lines,done,btn){
+  const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
+  if(!synth){setTimeout(finish,1000);return}
+  synth.cancel();btn&&btn.classList.add('talking');
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:110),0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+    u.rate=l==='zh'?.8:.9;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
+}
+const zh=(text,done,btn)=>speak([['zh',text]],done,btn);
+// the character, then (optionally) what it means in Thai or English
+function sayChar(it,extra='',done,btn){
+  const lines=[['zh',extra+phrase(it)]];
+  if(store.mean!=='off')lines.push([store.mean,store.mean==='th'?it.th:it.en]);
+  speak(lines,done,btn);
+}
+const stopTalk=()=>{tok++;synth&&synth.cancel()};
+
+// ---------- sound + confetti ----------
+let actx=null;
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function tone(notes,type='sine',vol=.18){if(!actx)return;const t0=actx.currentTime;notes.forEach(([f,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0+a);g.gain.linearRampToValueAtTime(vol,t0+a+.02);g.gain.exponentialRampToValueAtTime(.001,t0+a+d);o.connect(g).connect(actx.destination);o.start(t0+a);o.stop(t0+a+d+.05)})}
+// pentatonic chimes
+const ding=()=>tone([[587,0,.25],[784,.12,.25],[1175,.24,.45]]);
+const boop=()=>tone([[262,0,.18],[196,.12,.3]],'triangle',.15);
+const stroke=()=>tone([[880,0,.09]],'sine',.08);
+const fanfare=()=>tone([[523,0,.2],[587,.16,.2],[659,.32,.2],[784,.48,.2],[1047,.64,.6]]);
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n=80){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const cols=['#d8402f','#f2b01e','#2f9e7a','#3f86d6','#ff8fb1'];
+  for(let i=0;i<n;i++)bits.push({x:innerWidth*(.2+.6*Math.random()),y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-8-Math.random()*10,r:Math.random()*6.3,c:rnd(cols),s:6+Math.random()*8,l:100});
+  if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.45;b.r+=.2;b.l--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
+  bits=bits.filter(b=>b.l>0&&b.y<innerHeight+20);raf=bits.length?requestAnimationFrame(frame):(cx.clearRect(0,0,innerWidth,innerHeight),0)}
+
+// ---------- screens ----------
+const SCREENS=['home','menu','learn','quiz','write','result'];
+function show(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id)}
+let L=0; // current level
+const stars=(k)=>{const b=store.best[k];return b==null?'':'⭐'.repeat(Math.round(b/QN*5))+'<span style="opacity:.25">'+'⭐'.repeat(5-Math.round(b/QN*5))+'</span>'};
+function renderHome(){
+  $('#levels').innerHTML=LEVELS.map((lv,i)=>{const cs=lv.chars.map(item);
+    return`<button class="lvl" data-level="${i}" aria-label="${lv.en}"><span class="chars">${cs.slice(0,3).map(x=>x.c).join('')}</span><span class="pics">${cs.slice(0,3).map(x=>x.pic).join('')}</span>
+      <span class="name">${lv.name} · ${lv.th}</span><span class="st">${stars(i+'listen')||stars(i+'picture')}</span></button>`}).join('');
+  show('home');
+}
+function openLevel(i){
+  L=i;const lv=LEVELS[i];$('#lvlTitle').textContent=`${lv.name} ${lv.chars.map(a=>a[0]).join('')}`;
+  $('#stListen').innerHTML=stars(i+'listen');$('#stPicture').innerHTML=stars(i+'picture');
+  show('menu');zh(`${lv.name}。你想怎么玩？`);
+}
+
+// ---------- learn ----------
+let li=0;
+function learn(i=0){li=i;show('learn');$('#learnTag').textContent=LEVELS[L].name;drawCard();sayCard()}
+function drawCard(){
+  const it=item(LEVELS[L].chars[li]);
+  $('#lPin').textContent=store.pinyin?it.py:'';$('#lChar').textContent=it.c;$('#lPic').textContent=it.pic;
+  $('#lMean').textContent=store.mean==='off'?'':store.mean==='th'?it.th:it.en;
+  $('#learnCount').textContent=`${li+1} / ${LEVELS[L].chars.length}`;
+}
+function sayCard(){sayChar(item(LEVELS[L].chars[li]))}
+
+// ---------- quizzes ----------
+let Q=null; // {mode, list, i, score, results, cur, tries, busy}
+function startQuiz(mode){
+  const pool=LEVELS[L].chars.map(item);
+  // 8 questions, every character at least once before repeats
+  let list=shuffle(pool).slice(0,QN);
+  Q={mode,pool,list,i:0,score:0,results:[]};show('quiz');
+  $('#quizTag').textContent=mode==='listen'?'听一听':'看一看';
+  nextQ();
+}
+function nextQ(){
+  const it=Q.list[Q.i],n=L<2?3:4;
+  const wrong=shuffle(Q.pool.filter(x=>x.c!==it.c)).slice(0,n-1);
+  Q.cur=it;Q.tries=0;Q.busy=false;Q.opts=shuffle([it,...wrong]);
+  $('#dots').innerHTML=Array.from({length:QN},(_,i)=>`<span class="dot ${i<Q.results.length?(Q.results[i]?'ok':'miss'):i===Q.i?'cur':''}"></span>`).join('');
+  $('#qTop').innerHTML=Q.mode==='listen'?`<button class="qlisten" data-act="ask" aria-label="Listen again">🔊</button>`:`<div class="qpic" data-act="ask">${it.pic}</div>`;
+  $('#opts').classList.toggle('four',Q.opts.length===4);
+  $('#opts').innerHTML=Q.opts.map((o,k)=>`<button class="opt" data-opt="${k}" aria-label="${o.py}">${o.c}</button>`).join('');
+  ask();
+}
+function ask(){
+  const it=Q.cur,btn=$('.qlisten');
+  if(Q.mode==='listen')zh(`哪个是${phrase(it)}？`,null,btn);
+  else zh(rnd(['这是哪个字？','找一找，是哪个字？']),null,btn);
+}
+function choose(k,el){
+  if(Q.busy)return;const o=Q.opts[k],it=Q.cur;
+  if(o.c===it.c){
+    Q.busy=true;const first=Q.tries===0;if(first)Q.score++;Q.results.push(first);
+    el.classList.add('right');ding();if(Q.mode==='picture')$('#qTop').innerHTML=`<div class="qpic">${it.pic} <span style="font-family:var(--kai)">${it.c}</span></div>`;
+    sayChar(it,rnd(['对了！','真棒！','太好了！']),()=>setTimeout(()=>{Q.i++;Q.i<QN?nextQ():finishQuiz()},500));
+  }else{
+    Q.tries++;boop();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    if(Q.tries>=2)document.querySelector(`[data-opt="${Q.opts.indexOf(it)}"]`).classList.add('hint');
+    // tell her which character she tapped, so a wrong tap still teaches
+    speak([['zh',`这是${phrase(o)}。再找一找！`]]);
+  }
+}
+function finishQuiz(){
+  const k=L+Q.mode,s=Q.score;store.best[k]=Math.max(store.best[k]??0,s);save();
+  show('result');const st=Math.round(s/QN*5);
+  $('#bigstars').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<st?'':'off'}">⭐</span>`).join('');
+  $('#score').textContent=`${s} / ${QN}`;
+  if(s>=QN-2){fanfare();confetti(160)}
+  setTimeout(()=>zh(`你答对了${s}题，一共${QN}题。`+(s===QN?'全对！太厉害了！':s>=QN-2?'真棒！':'我们再练习一次吧！')),400);
+}
+
+// ---------- write (stroke order with Hanzi Writer) ----------
+let wi=0,writer=null,wFrom='menu';
+function sizeGrid(){const r=$('#write .wwrap').getBoundingClientRect();const gs=Math.max(200,Math.min(r.width-8,r.height-230,420));$('#grid').style.setProperty('--gs',gs+'px');return gs}
+function writeChar(i,from){
+  wi=i;if(from)wFrom=from;show('write');$('#writeTag').textContent='写一写';
+  const it=item(LEVELS[L].chars[wi]);
+  $('#wPin').textContent=store.pinyin?`${it.py}  ${it.pic}`:it.pic;$('#writeCount').textContent=`${wi+1} / ${LEVELS[L].chars.length}`;
+  const gs=sizeGrid();$('#writer').innerHTML='';$('#wMsg').textContent='';
+  if(!window.HanziWriter){$('#wMsg').textContent='写字需要连接网络。Tracing needs an internet connection.';return}
+  writer=HanziWriter.create('writer',it.c,{width:gs,height:gs,padding:gs*.08,showOutline:true,showCharacter:false,strokeColor:'#3a2a22',outlineColor:'#e9ded3',
+    highlightColor:'#f2b01e',drawingColor:'#d8402f',drawingWidth:Math.max(14,gs/14),strokeAnimationSpeed:1,delayBetweenStrokes:250,
+    onLoadCharDataError:()=>{$('#wMsg').textContent='写字需要连接网络。Tracing needs an internet connection.'}});
+  sayChar(it,'',()=>showStrokes());
+}
+function showStrokes(){
+  if(!writer)return;$('#wMsg').textContent='看笔顺 · Watch the stroke order';
+  writer.hideCharacter();writer.animateCharacter({onComplete:()=>{zh('该你写了！',()=>{});trace()}});
+}
+function trace(){
+  if(!writer)return;writer.hideCharacter();$('#wMsg').textContent='用手指写 · Trace with your finger';
+  writer.quiz({showHintAfterMisses:2,leniency:1.4,highlightOnComplete:true,
+    onCorrectStroke:()=>stroke(),
+    onMistake:d=>{if(d.mistakesOnStroke===2)zh('看黄色的笔画。')},
+    onComplete:()=>{ding();confetti(60);$('#wMsg').textContent='写得真好！ Great writing!';sayChar(item(LEVELS[L].chars[wi]),'写得真好！')}});
+}
+
+// ---------- settings ----------
+function chip(label,on,fn){const b=document.createElement('button');b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();save();buildSettings()};return b}
+function buildSettings(){
+  $('#setPin').replaceChildren(chip('显示 Show',store.pinyin,()=>store.pinyin=true),chip('隐藏 Hide',!store.pinyin,()=>store.pinyin=false));
+  $('#setMean').replaceChildren(...[['th','ไทย'],['en','English'],['off','不说 Off']].map(([k,l])=>chip(l,store.mean===k,()=>store.mean=k)));
+}
+
+// ---------- input ----------
+document.addEventListener('click',e=>{
+  audio();
+  const lv=e.target.closest('[data-level]');if(lv){openLevel(+lv.dataset.level);return}
+  const m=e.target.closest('[data-mode]');
+  if(m){const k=m.dataset.mode;if(k==='learn')learn(0);else if(k==='write')writeChar(0,'menu');else startQuiz(k);return}
+  const o=e.target.closest('[data-opt]');if(o){choose(+o.dataset.opt,o);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const n=LEVELS[L].chars.length;
+  switch(a.dataset.act){
+    case'home':stopTalk();renderHome();break;
+    case'menu':stopTalk();if(writer)writer.cancelQuiz?.();openLevel(L);break;
+    case'sayCard':sayCard();break;
+    case'prev':li=(li-1+n)%n;drawCard();sayCard();break;
+    case'next':li=(li+1)%n;drawCard();sayCard();break;
+    case'writeThis':stopTalk();writeChar(li,'learn');break;
+    case'writeBack':stopTalk();writer&&writer.cancelQuiz?.();if(wFrom==='learn'){show('learn');drawCard()}else openLevel(L);break;
+    case'wPrev':stopTalk();writeChar((wi-1+n)%n);break;
+    case'wNext':stopTalk();writeChar((wi+1)%n);break;
+    case'wShow':stopTalk();writer&&writer.cancelQuiz?.();showStrokes();break;
+    case'wTrace':stopTalk();trace();break;
+    case'ask':ask();break;
+    case'again':startQuiz(Q.mode);break;
+    case'settings':buildSettings();$('#settings').hidden=false;break;
+    case'closeSettings':$('#settings').hidden=true;break;
+  }
+});
+renderHome();
+</script>
+</body>
+</html>
