@@ -2,9 +2,11 @@
 /*
 !/.gitignore
 !/.nojekyll
+!/CNAME
 !/index.html
 !/balloon-pop.html
 !/dentist.html
 !/number-order.html
 !/where-is-it.html
 !/pattern-exam.html
+!/coding-game.html
