@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>สระ อะ อา · Thai vowels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@500;700&family=Mali:wght@500;700&display=swap">
+<style>
+  :root{
+    --paper1:#fff4f7; --paper2:#ffe9d6; --ink:#2b2f3a; --soft:#6f7787; --line:#f1d9df;
+    --pink:#e5527d; --pink-deep:#b83660; --gold:#f2b01e; --gold-deep:#c98a00; --green:#1f9d6b; --green-deep:#137350;
+    --blue:#3f86d6; --blue-deep:#2a64a8; --purple:#7a4fd0; --purple-deep:#5a35a6;
+    --thai:"Sarabun","Thonburi","Sukhumvit Set","Tahoma",sans-serif;
+    --font:"Mali","Sukhumvit Set","Noto Sans Thai","PingFang SC",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:linear-gradient(var(--paper1),var(--paper2));overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+  button{font-family:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:14px;overflow-y:auto}
+  .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 var(--line);flex:none;text-decoration:none}
+  .round:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+  .bar{width:100%;display:flex;align-items:center;gap:10px;flex:none}
+  .tag{white-space:nowrap;font-size:22px;font-weight:700;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--line)}
+  .spacer{flex:1}
+  .th{font-family:var(--thai)}
+
+  /* home */
+  #home h1{margin:auto 0 0}
+  #home .levels{margin-bottom:auto}
+  h1{font-family:var(--thai);font-size:clamp(56px,11vw,100px);color:var(--pink);line-height:1.2;text-shadow:0 4px 0 #fff;text-align:center}
+  h1 small{display:block;font-family:var(--font);font-size:.28em;color:var(--soft);text-shadow:none;font-weight:500}
+  .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:min(100%,900px)}
+  @media (max-width:760px){.levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:520px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .lvl{background:#fff;border-radius:26px;padding:12px 6px;box-shadow:0 7px 0 var(--c);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .lvl:active{transform:translateY(5px);box-shadow:0 2px 0 var(--c)}
+  .lvl .chars{font-family:var(--thai);font-size:clamp(24px,4vw,36px);line-height:1.5;white-space:nowrap}
+  .lvl .pics{font-size:22px}
+  .lvl .name{font-size:14px;color:var(--soft);font-weight:700}
+  .lvl .st{font-size:13px;min-height:18px}
+
+  /* level menu */
+  .lvltitle{font-family:var(--thai);font-size:clamp(30px,5.5vw,50px);margin:0;color:var(--pink);text-align:center;line-height:1.5}
+  .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(100%,560px)}
+  .mode{background:#fff;border-radius:28px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 0 var(--c)}
+  .mode:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .mode .ic{font-size:48px;line-height:1.1}
+  .mode .ic.th{font-size:40px;font-weight:700;color:var(--c)}
+  .mode b{font-size:24px}
+  .mode small{font-size:14px;color:var(--soft)}
+  .mode .st{font-size:15px;min-height:20px}
+
+  /* learn */
+  #learn .card{flex:1;min-height:0;width:min(100%,560px);background:#fff;border-radius:32px;box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 16px}
+  .bigchar{font-family:var(--thai);font-size:clamp(100px,24vh,210px);line-height:1.35;color:var(--pink);font-weight:500;white-space:nowrap}
+  .pic{font-size:clamp(50px,9vh,84px);line-height:1}
+  .word{font-family:var(--thai);font-size:clamp(28px,5vh,42px);font-weight:700}
+  .meaning{font-size:20px;color:var(--soft);min-height:1.3em}
+  .blend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex:none}
+  .syl{font-family:var(--thai);font-size:clamp(26px,4.5vh,38px);font-weight:700;background:#fff;border-radius:18px;padding:4px 16px 8px;box-shadow:0 5px 0 var(--gold);line-height:1.5;white-space:nowrap}
+  .syl:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gold)}
+  .syl small{font-size:.55em;color:var(--soft);font-weight:500}
+  .navrow{display:flex;gap:16px;align-items:center;flex:none}
+  .big{width:84px;height:84px;border-radius:28px;background:#fff;font-size:40px;box-shadow:0 7px 0 var(--line)}
+  .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--line)}
+  .big.pink{background:var(--pink);color:#fff;box-shadow:0 7px 0 var(--pink-deep)}
+  .big.green{background:var(--green);color:#fff;box-shadow:0 7px 0 var(--green-deep)}
+  .count{font-size:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .talking{animation:pulse 1s infinite}
+
+  /* quiz */
+  .dots{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .dot{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.8);border:3px solid #fff}
+  .dot.cur{border-color:var(--pink)}
+  .dot.ok{background:var(--green);border-color:var(--green)}
+  .dot.miss{background:var(--gold);border-color:var(--gold)}
+  .qwrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,5vh,44px)}
+  .qpic{font-size:clamp(90px,20vh,160px);line-height:1;background:#fff;border-radius:36px;padding:18px 30px;box-shadow:0 8px 0 var(--line);cursor:pointer;display:flex;align-items:center;gap:20px}
+  .qpic .th{font-size:.55em;color:var(--pink);font-weight:700}
+  .qlisten{width:clamp(130px,24vh,190px);height:clamp(130px,24vh,190px);border-radius:50%;background:var(--gold);font-size:clamp(60px,11vh,90px);box-shadow:0 9px 0 var(--gold-deep)}
+  .qlisten:active{transform:translateY(6px);box-shadow:0 3px 0 var(--gold-deep)}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,3vw,26px)}
+  .opt{--s:clamp(100px,17vw,150px);min-width:var(--s);height:var(--s);padding:0 14px;border-radius:30px;background:#fff;font-family:var(--thai);font-size:calc(var(--s)*.4);font-weight:500;line-height:1;
+    box-shadow:0 9px 0 var(--purple);display:grid;place-items:center;color:var(--ink);white-space:nowrap}
+  .opt:active{transform:translateY(6px);box-shadow:0 3px 0 var(--purple)}
+  .opt.right{background:var(--green);color:#fff;box-shadow:0 9px 0 var(--green-deep);animation:pop .5s}
+  .opt.shake{animation:shake .45s}
+  .opt.hint{animation:glow 1s infinite}
+  @keyframes pop{50%{transform:scale(1.15)}}
+  @keyframes shake{20%,60%{transform:translateX(-12px) rotate(-5deg)}40%,80%{transform:translateX(12px) rotate(5deg)}}
+  @keyframes glow{50%{box-shadow:0 9px 0 var(--purple),0 0 0 12px rgba(242,176,30,.75)}}
+  .eq{font-family:var(--thai);font-size:clamp(40px,8vh,70px);font-weight:700;background:#fff;border-radius:28px;padding:6px 28px 12px;box-shadow:0 8px 0 var(--line);line-height:1.5;white-space:nowrap}
+  .eq .c{color:var(--blue)} .eq .v{color:var(--pink)} .eq .q{color:var(--soft)}
+
+  /* result */
+  #result{justify-content:center;text-align:center;gap:22px}
+  .bigstars{font-size:clamp(40px,8vw,72px);letter-spacing:4px}
+  .bigstars .off{filter:grayscale(1);opacity:.3}
+  .score{font-size:clamp(28px,5vw,44px);font-weight:700;background:#fff;border-radius:24px;padding:12px 28px;box-shadow:0 6px 0 var(--line)}
+  .actions{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+  /* settings */
+  #settings{position:fixed;inset:0;background:rgba(43,47,58,.45);display:grid;place-items:center;padding:16px;z-index:5}
+  .sheet{background:#fff;border-radius:24px;padding:20px 22px;width:min(560px,100%);max-height:calc(100% - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px}
+  .sheet h2{margin:0;font-size:24px}
+  .sheet h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;color:var(--soft)}
+  .sheet p{margin:0;font-size:14px;line-height:1.55;color:var(--soft)}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:3px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font-size:17px;font-weight:700}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .done{align-self:flex-end;background:var(--green);color:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:4}
+  @media (max-width:560px){
+    .big{width:70px;height:70px;font-size:32px;border-radius:24px}.navrow{gap:10px}
+    .opts.four{display:grid;grid-template-columns:repeat(2,auto)}
+    .opt{--s:clamp(90px,26vw,120px)}
+    .tag{font-size:18px;padding:6px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="bar"><a class="round" href="index.html" aria-label="All games">🏠</a><span class="spacer"></span><button class="round" data-act="settings" aria-label="Settings">⚙️</button></div>
+  <h1>สระ อะ อา<small>สระภาษาไทย · 泰语元音 · Thai vowels</small></h1>
+  <div class="levels" id="levels"></div>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="home" aria-label="Back">⬅️</button><span class="spacer"></span></div>
+  <h2 class="lvltitle" id="lvlTitle"></h2>
+  <div class="modes">
+    <button class="mode" data-mode="learn" style="--c:var(--pink)"><span class="ic">📖</span><b>เรียนรู้</b><small>认一认 · Learn</small></button>
+    <button class="mode" data-mode="listen" style="--c:var(--gold)"><span class="ic">👂</span><b>ฟังแล้วหา</b><small>听一听 · Listen &amp; find</small><span class="st" id="st_listen"></span></button>
+    <button class="mode" data-mode="picture" style="--c:var(--blue)"><span class="ic">🖼️</span><b>ดูรูปหาสระ</b><small>看一看 · Picture match</small><span class="st" id="st_picture"></span></button>
+    <button class="mode" data-mode="blend" style="--c:var(--green)"><span class="ic th">ม+า</span><b>ประสมคำ</b><small>拼一拼 · Blend &amp; read</small><span class="st" id="st_blend"></span></button>
+  </div>
+</section>
+
+<section id="learn" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="menu" aria-label="Back">⬅️</button><span class="spacer"></span><span class="count" id="learnCount"></span></div>
+  <button class="card" data-act="sayCard" aria-label="Say it">
+    <span class="bigchar" id="lChar"></span><span class="pic" id="lPic"></span><span class="word" id="lWord"></span><span class="meaning" id="lMean"></span>
+  </button>
+  <div class="blend" id="lBlend"></div>
+  <div class="navrow">
+    <button class="big" data-act="prev" aria-label="Previous">◀</button>
+    <button class="big pink" data-act="sayCard" aria-label="Say it">🔊</button>
+    <button class="big" data-act="next" aria-label="Next">▶</button>
+  </div>
+</section>
+
+<section id="quiz" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="menu" aria-label="Back">⬅️</button><span class="tag" id="quizTag"></span><div class="dots" id="dots"></div></div>
+  <div class="qwrap">
+    <div id="qTop"></div>
+    <div class="opts" id="opts"></div>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="bigstars" id="bigstars"></div>
+  <div class="score" id="score"></div>
+  <div class="actions">
+    <button class="big" data-act="menu" aria-label="Back">🏠</button>
+    <button class="big green" data-act="again" aria-label="Play again">🔁</button>
+  </div>
+</section>
+
+<div id="settings" hidden>
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <h2>ตั้งค่า · 设置 · Settings</h2>
+    <div><h3>INSTRUCTIONS IN · คำสั่งพูดเป็น · 指令语言</h3><div class="seg" id="setUi"></div></div>
+    <div><h3>ALSO SAY THE MEANING IN · พูดความหมายเป็น · 意思</h3><div class="seg" id="setMean"></div></div>
+    <p id="voiceInfo"></p>
+    <p>Vowels are written with อ as a placeholder, like on Thai school charts (อา = the vowel า). ไอ ไม้มลาย and ใอ ไม้ม้วน sound the same, so the game always says their full names. ประสมคำ practises reading: a consonant plus a vowel makes a syllable (ม + า = มา).</p>
+    <button class="done" data-act="closeSettings">เสร็จแล้ว · 好了</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// [template (◌ = where the consonant goes), how its name is read, example word, picture, 中文, English]
+const V=[
+  // 1: above and below
+  ['◌ะ','สระ อะ','มะม่วง','🥭','芒果','mango'],['◌า','สระ อา','ตา','👁️','眼睛','eye'],
+  ['◌ิ','สระ อิ','หิน','🪨','石头','stone'],['◌ี','สระ อี','ผี','👻','鬼','ghost'],
+  ['◌ุ','สระ อุ','หุ่นยนต์','🤖','机器人','robot'],['◌ู','สระ อู','ปู','🦀','螃蟹','crab'],
+  // 2
+  ['◌ึ','สระ อึ','ผึ้ง','🐝','蜜蜂','bee'],['◌ือ','สระ อือ','มือ','✋','手','hand'],
+  ['เ◌','สระ เอ','เมฆ','☁️','云','cloud'],['แ◌','สระ แอ','แมว','🐱','猫','cat'],
+  ['โ◌','สระ โอ','โลก','🌍','地球','world'],['◌อ','สระ ออ','หอย','🐚','贝壳','shell'],
+  // 3: the short partners
+  ['เ◌ะ','สระ เอะ','เตะ','⚽','踢','kick'],['แ◌ะ','สระ แอะ','แพะ','🐐','山羊','goat'],
+  ['โ◌ะ','สระ โอะ','โต๊ะ','🪑','桌子','table'],['เ◌าะ','สระ เอาะ','เกาะ','🏝️','岛','island'],
+  ['เ◌อะ','สระ เออะ','เลอะ','🎨','弄脏','messy'],['เ◌อ','สระ เออ','เธอ','👧','你','you'],
+  // 4
+  ['เ◌ีย','สระ เอีย','เตียง','🛏️','床','bed'],['เ◌ือ','สระ เอือ','เสือ','🐯','老虎','tiger'],
+  ['◌ัว','สระ อัว','วัว','🐮','牛','cow'],['◌ำ','สระ อำ','น้ำ','💧','水','water'],
+  ['ใ◌','สระ ใอ ไม้ม้วน','ใจ','❤️','心','heart'],['ไ◌','สระ ไอ ไม้มลาย','ไก่','🐔','鸡','chicken'],
+  ['เ◌า','สระ เอา','เต่า','🐢','乌龟','turtle'],['ฤ','ตัว รึ','ฤดู','🌦️','季节','season'],['ฤๅ','ตัว รือ','ฤๅษี','🧙','隐士','hermit'],
+];
+const item=a=>({t:a[0],c:a[0].replace('◌','อ'),s:a[1],w:a[2],pic:a[3],zh:a[4],en:a[5],blend:a[0].includes('◌')});
+const ALL=V.map(item);
+const LEVELS=[
+  {items:ALL.slice(0,6),c:'var(--pink)',name:'บน–ล่าง'},
+  {items:ALL.slice(6,12),c:'var(--gold)',name:'หน้า–หลัง'},
+  {items:ALL.slice(12,18),c:'var(--blue)',name:'เสียงสั้น'},
+  {items:ALL.slice(18),c:'var(--purple)',name:'สระประสม'},
+  {items:ALL,c:'var(--green)',name:'ทั้งหมด',all:true},
+];
+// same sound, different spelling: never offer both in a listening question
+const SAME={'ใอ':'ไอ','ไอ':'ใอ'};
+// consonants used for blending; all are easy, everyday letters
+const PAIRS=[['อะ','อา'],['อิ','อี'],['อึ','อือ'],['อุ','อู'],['เอะ','เอ'],['แอะ','แอ'],['โอะ','โอ'],['เอาะ','ออ'],['เออะ','เออ']];
+const CONS=['ก','ม','ป','ด','น','ต'];
+const syl=(it,c)=>it.t.replace('◌',c);
+const qn=()=>LEVELS[L].all?10:6;
+
+// ---------- storage ----------
+let store={ui:'th',mean:'zh',best:{}};
+try{Object.assign(store,JSON.parse(localStorage.getItem('thaiVowels1')||'{}'))}catch(e){}
+if(!['th','zh'].includes(store.ui))store.ui='th';if(!['zh','en','off'].includes(store.mean))store.mean='zh';
+const save=()=>{try{localStorage.setItem('thaiVowels1',JSON.stringify(store))}catch(e){}};
+
+// ---------- speech ----------
+const synth=window.speechSynthesis;let voice={zh:null,th:null,en:null},tok=0;
+function pickVoices(){
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  const odd=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+  voice.th=vs.find(v=>/^th/i.test(tag(v))&&/Kanya|Narisa|Premwadee|Niwat/i.test(v.name))||vs.find(v=>/^th/i.test(tag(v))&&!odd.test(v.name))||null;
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!odd.test(v.name))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v))&&!odd.test(v.name));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en[0]||null;
+  $('#voiceInfo').textContent=(voice.th?`Thai voice: ${voice.th.name}. `:'No Thai voice found. iPad/iPhone: Settings › Accessibility › Spoken Content › Voices › Thai › Kanya. ')
+    +(voice.zh?`Mandarin voice: ${voice.zh.name}.`:'No Mandarin voice found (needed for Chinese meanings/instructions).');
+}
+if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+function speak(lines,done,btn){
+  const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
+  if(!synth){setTimeout(finish,1000);return}
+  synth.cancel();btn&&btn.classList.add('talking');
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:l[0]==='th'?140:90),0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+    u.rate=l==='en'?.9:.8;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
+}
+const tell=(th,zh)=>store.ui==='zh'?['zh',zh]:['th',th];
+const meanLine=it=>store.mean==='off'?[]:[[store.mean,it[store.mean]]];
+// "สระ อา ... ตา" then the meaning
+function sayVowel(it,pre=[],done,btn){speak([...pre,['th',`${it.s}... ${it.w}`],...meanLine(it)],done,btn)}
+const praise=()=>tell(rnd(['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!']),rnd(['对了！','真棒！','太好了！']));
+const stopTalk=()=>{tok++;synth&&synth.cancel()};
+
+// ---------- sound + confetti ----------
+let actx=null;
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function tone(notes,type='sine',vol=.18){if(!actx)return;const t0=actx.currentTime;notes.forEach(([f,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0+a);g.gain.linearRampToValueAtTime(vol,t0+a+.02);g.gain.exponentialRampToValueAtTime(.001,t0+a+d);o.connect(g).connect(actx.destination);o.start(t0+a);o.stop(t0+a+d+.05)})}
+const ding=()=>tone([[659,0,.25],[784,.12,.25],[1047,.24,.45]]);
+const boop=()=>tone([[262,0,.18],[196,.12,.3]],'triangle',.15);
+const fanfare=()=>tone([[523,0,.2],[659,.16,.2],[784,.32,.2],[880,.48,.2],[1047,.64,.6]]);
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n=80){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const cols=['#e5527d','#f2b01e','#1f9d6b','#3f86d6','#7a4fd0'];
+  for(let i=0;i<n;i++)bits.push({x:innerWidth*(.2+.6*Math.random()),y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-8-Math.random()*10,r:Math.random()*6.3,c:rnd(cols),s:6+Math.random()*8,l:100});
+  if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.45;b.r+=.2;b.l--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
+  bits=bits.filter(b=>b.l>0&&b.y<innerHeight+20);raf=bits.length?requestAnimationFrame(frame):(cx.clearRect(0,0,innerWidth,innerHeight),0)}
+
+// ---------- screens ----------
+const SCREENS=['home','menu','learn','quiz','result'];
+function show(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id)}
+let L=0;
+const starsFor=(k,n)=>{const b=store.best[k];if(b==null)return'';const s=Math.round(b/n*5);return'⭐'.repeat(s)+'<span style="opacity:.25">'+'⭐'.repeat(5-s)+'</span>'};
+function renderHome(){
+  $('#levels').innerHTML=LEVELS.map((lv,i)=>{const n=lv.all?10:6,pick=lv.all?[ALL[1],ALL[23]]:lv.items.slice(0,2);
+    return`<button class="lvl" data-level="${i}" style="--c:${lv.c}" aria-label="Level ${i+1}"><span class="chars">${pick.map(x=>x.c).join(' ')}</span><span class="pics">${pick.map(x=>x.pic).join('')}</span>
+      <span class="name">${lv.name}</span><span class="st">${starsFor(i+'listen',n)||starsFor(i+'picture',n)||starsFor(i+'blend',n)}</span></button>`}).join('');
+  show('home');
+}
+function openLevel(i){
+  L=i;const lv=LEVELS[i];$('#lvlTitle').textContent=lv.all?'สระทั้งหมด':lv.items.map(x=>x.c).join(' ');
+  ['listen','picture','blend'].forEach(m=>$('#st_'+m).innerHTML=starsFor(i+m,qn()));
+  show('menu');speak([tell('อยากเล่นอะไรดี?','你想怎么玩？')]);
+}
+
+// ---------- learn ----------
+let li=0;
+function learn(i=0){li=i;show('learn');drawCard();sayCard()}
+function drawCard(){
+  const it=LEVELS[L].items[li];
+  $('#lChar').textContent=it.c;$('#lPic').textContent=it.pic;$('#lWord').textContent=it.w;
+  $('#lMean').textContent=store.mean==='off'?'':it[store.mean];
+  $('#learnCount').textContent=`${li+1} / ${LEVELS[L].items.length}`;
+  // blending: ก + า = กา, tap to hear
+  $('#lBlend').innerHTML=it.blend?['ก','ม','ป'].map(c=>`<button class="syl" data-syl="${syl(it,c)}">${syl(it,c)}<small> ${c}+${it.c}</small></button>`).join(''):'';
+}
+function sayCard(){sayVowel(LEVELS[L].items[li],[],null,$('#lChar'))}
+
+// ---------- quizzes ----------
+let Q=null;
+function startQuiz(mode){
+  let pool=LEVELS[L].items;if(mode==='blend')pool=pool.filter(x=>x.blend);
+  const N=qn(),list=[];while(list.length<N)list.push(...shuffle(pool));
+  Q={mode,pool,list:list.slice(0,N),i:0,score:0,results:[]};show('quiz');
+  $('#quizTag').textContent={listen:'ฟังแล้วหา',picture:'ดูรูปหาสระ',blend:'ประสมคำ'}[mode];
+  nextQ();
+}
+function nextQ(){
+  const it=Q.list[Q.i],N=qn(),n=L===0?3:4;
+  let wrong=Q.pool.filter(x=>x!==it&&SAME[it.c]!==x.c);
+  // from level 3 on, the short/long partner is always one of the wrong answers (อะ/อา, เอะ/เอ ...)
+  const mate=L>=2&&wrong.find(x=>PAIRS.some(p=>p.includes(x.c)&&p.includes(it.c)));
+  wrong=shuffle(wrong.filter(x=>x!==mate));if(mate)wrong.unshift(mate);wrong=wrong.slice(0,n-1);
+  Q.cur=it;Q.tries=0;Q.busy=false;Q.opts=shuffle([it,...wrong]);
+  if(Q.mode==='blend'){Q.cons=rnd(CONS);Q.optText=Q.opts.map(o=>syl(o,Q.cons))}else Q.optText=Q.opts.map(o=>o.c);
+  $('#dots').innerHTML=Array.from({length:N},(_,i)=>`<span class="dot ${i<Q.results.length?(Q.results[i]?'ok':'miss'):i===Q.i?'cur':''}"></span>`).join('');
+  $('#qTop').innerHTML=Q.mode==='picture'?`<div class="qpic" data-act="ask">${it.pic}</div>`
+    :`<button class="qlisten" data-act="ask" aria-label="Listen again">🔊</button>`;
+  $('#opts').classList.toggle('four',Q.opts.length===4);
+  $('#opts').innerHTML=Q.optText.map((t,k)=>`<button class="opt" data-opt="${k}">${t}</button>`).join('');
+  ask();
+}
+function ask(){
+  const it=Q.cur,btn=$('.qlisten')||$('.qpic');
+  if(Q.mode==='listen')speak(store.ui==='zh'?[['zh','找一找'],['th',it.s]]:[['th','หา '+it.s]],null,btn);
+  else if(Q.mode==='picture')speak(store.ui==='zh'?[['th',it.w],['zh','用的是哪个元音？']]:[['th',`${it.w}... ใช้สระอะไร?`]],null,btn);
+  else speak(store.ui==='zh'?[['zh','哪个是'],['th',syl(it,Q.cons)]]:[['th',`คำไหนอ่านว่า... ${syl(it,Q.cons)}`]],null,btn);
+}
+function choose(k,el){
+  if(Q.busy)return;const o=Q.opts[k],it=Q.cur;
+  if(o===it){
+    Q.busy=true;const first=Q.tries===0;if(first)Q.score++;Q.results.push(first);
+    el.classList.add('right');ding();
+    const next=()=>setTimeout(()=>{Q.i++;Q.i<qn()?nextQ():finishQuiz()},500);
+    if(Q.mode==='blend'){
+      const s=syl(it,Q.cons);
+      $('#qTop').innerHTML=`<div class="eq"><span class="c">${Q.cons}</span> + <span class="v">${it.c}</span> = ${s}</div>`;
+      speak([praise(),['th',`${Q.cons}... ${it.s}... ${s}`]],next);
+    }else{
+      if(Q.mode==='picture')$('#qTop').innerHTML=`<div class="qpic">${it.pic}<span class="th">${it.w}</span></div>`;
+      sayVowel(it,[praise()],next);
+    }
+  }else{
+    Q.tries++;boop();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    if(Q.tries>=2)document.querySelector(`[data-opt="${Q.opts.indexOf(it)}"]`).classList.add('hint');
+    // say what she tapped, so a wrong tap still teaches
+    const what=Q.mode==='blend'?syl(o,Q.cons):o.s;
+    speak(store.ui==='zh'?[['zh','这是'],['th',what],['zh','再找一找！']]:[['th',`นี่คือ ${what}... ลองใหม่นะ`]]);
+  }
+}
+function finishQuiz(){
+  const N=qn(),k=L+Q.mode,s=Q.score;store.best[k]=Math.max(store.best[k]??0,s);save();
+  show('result');const st=Math.round(s/N*5);
+  $('#bigstars').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<st?'':'off'}">⭐</span>`).join('');
+  $('#score').textContent=`${s} / ${N}`;
+  if(s>=N-1){fanfare();confetti(160)}
+  const end=s===N?['ถูกหมดเลย! เก่งที่สุด!','全对！太厉害了！']:s>=N-2?['เก่งมาก!','真棒！']:['มาฝึกอีกครั้งนะ','我们再练习一次吧！'];
+  setTimeout(()=>speak([tell(`ได้ ${s} จาก ${N} ข้อ. ${end[0]}`,`你答对了${s}题，一共${N}题。${end[1]}`)]),400);
+}
+
+// ---------- settings ----------
+function chip(label,on,fn){const b=document.createElement('button');b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();save();buildSettings()};return b}
+function buildSettings(){
+  $('#setUi').replaceChildren(chip('ไทย',store.ui==='th',()=>store.ui='th'),chip('中文',store.ui==='zh',()=>store.ui='zh'));
+  $('#setMean').replaceChildren(...[['zh','中文'],['en','English'],['off','ไม่พูด Off']].map(([k,l])=>chip(l,store.mean===k,()=>store.mean=k)));
+}
+
+// ---------- input ----------
+document.addEventListener('click',e=>{
+  audio();
+  const lv=e.target.closest('[data-level]');if(lv){openLevel(+lv.dataset.level);return}
+  const m=e.target.closest('[data-mode]');if(m){m.dataset.mode==='learn'?learn(0):startQuiz(m.dataset.mode);return}
+  const sy=e.target.closest('[data-syl]');if(sy){speak([['th',sy.dataset.syl]],null,sy);return}
+  const o=e.target.closest('[data-opt]');if(o){choose(+o.dataset.opt,o);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const n=LEVELS[L].items.length;
+  switch(a.dataset.act){
+    case'home':stopTalk();renderHome();break;
+    case'menu':stopTalk();openLevel(L);break;
+    case'sayCard':sayCard();break;
+    case'prev':li=(li-1+n)%n;drawCard();sayCard();break;
+    case'next':li=(li+1)%n;drawCard();sayCard();break;
+    case'ask':ask();break;
+    case'again':startQuiz(Q.mode);break;
+    case'settings':buildSettings();$('#settings').hidden=false;break;
+    case'closeSettings':$('#settings').hidden=true;if(!$('#learn').hidden)drawCard();break;
+  }
+});
+renderHome();
+</script>
+</body>
+</html>
