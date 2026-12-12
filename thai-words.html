@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>คำศัพท์ · Thai words</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@500;700&family=Mali:wght@500;700&display=swap">
+<style>
+  :root{
+    --paper1:#eefaf1; --paper2:#fff6dc; --ink:#2b2f3a; --soft:#6f7787; --line:#d7e8dc;
+    --green:#1f9d6b; --green-deep:#137350; --gold:#f2b01e; --gold-deep:#c98a00; --blue:#3f86d6; --blue-deep:#2a64a8;
+    --pink:#e5527d; --purple:#7a4fd0; --purple-deep:#5a35a6; --orange:#ef7d2d;
+    --thai:"Sarabun","Thonburi","Sukhumvit Set","Tahoma",sans-serif;
+    --font:"Mali","Sukhumvit Set","Noto Sans Thai","PingFang SC",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:linear-gradient(var(--paper1),var(--paper2));overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+  button{font-family:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:14px;overflow-y:auto}
+  .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 var(--line);flex:none;text-decoration:none}
+  .round:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+  .bar{width:100%;display:flex;align-items:center;gap:10px;flex:none}
+  .tag{white-space:nowrap;font-size:22px;font-weight:700;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--line)}
+  .spacer{flex:1}
+  .th{font-family:var(--thai)}
+  .talking{animation:pulse 1s infinite}
+
+  /* home */
+  #home h1{margin:auto 0 0}
+  #home .levels{margin-bottom:auto}
+  h1{font-family:var(--thai);font-size:clamp(50px,10vw,96px);color:var(--green);line-height:1.3;text-shadow:0 4px 0 #fff;text-align:center}
+  h1 small{display:block;font-family:var(--font);font-size:.28em;color:var(--soft);text-shadow:none;font-weight:500}
+  .levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(100%,860px)}
+  @media (max-width:760px){.levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:520px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .lvl{background:#fff;border-radius:26px;padding:12px 8px;box-shadow:0 7px 0 var(--c);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .lvl:active{transform:translateY(5px);box-shadow:0 2px 0 var(--c)}
+  .lvl .pics{font-size:clamp(30px,5vw,42px);line-height:1.2}
+  .lvl .name{font-family:var(--thai);font-size:22px;font-weight:700;line-height:1.5}
+  .lvl .sub{font-size:13px;color:var(--soft)}
+  .lvl .st{font-size:13px;min-height:18px}
+
+  /* menu */
+  .lvltitle{font-family:var(--thai);font-size:clamp(34px,6vw,52px);margin:0;color:var(--green);line-height:1.4;text-align:center}
+  .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(100%,560px)}
+  .mode{background:#fff;border-radius:28px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 0 var(--c)}
+  .mode:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .mode .ic{font-size:48px;line-height:1.1}
+  .mode b{font-size:22px}
+  .mode small{font-size:14px;color:var(--soft)}
+  .mode .st{font-size:15px;min-height:20px}
+
+  /* learn */
+  #learn .card{flex:1;min-height:0;width:min(100%,560px);background:#fff;border-radius:32px;box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 16px}
+  .pic{font-size:clamp(100px,24vh,200px);line-height:1.1}
+  .word{font-family:var(--thai);font-size:clamp(54px,11vh,96px);font-weight:700;line-height:1.4;color:var(--green)}
+  .tiles-sm{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .tiles-sm span{font-family:var(--thai);font-size:clamp(22px,4vh,30px);font-weight:700;background:#f3f6f4;border-radius:12px;min-width:44px;padding:0 8px 4px;line-height:1.6;text-align:center}
+  .meaning{font-size:22px;color:var(--soft);min-height:1.3em}
+  .navrow{display:flex;gap:16px;align-items:center;flex:none}
+  .big{width:84px;height:84px;border-radius:28px;background:#fff;font-size:40px;box-shadow:0 7px 0 var(--line)}
+  .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--line)}
+  .big.green{background:var(--green);color:#fff;box-shadow:0 7px 0 var(--green-deep)}
+  .big.purple{background:var(--purple);color:#fff;box-shadow:0 7px 0 var(--purple-deep)}
+  .count{font-size:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+
+  /* quiz */
+  .dots{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .dot{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.8);border:3px solid #fff}
+  .dot.cur{border-color:var(--green)}
+  .dot.ok{background:var(--green);border-color:var(--green)}
+  .dot.miss{background:var(--gold);border-color:var(--gold)}
+  .qwrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,5vh,44px)}
+  .qlisten{width:clamp(130px,24vh,190px);height:clamp(130px,24vh,190px);border-radius:50%;background:var(--gold);font-size:clamp(60px,11vh,90px);box-shadow:0 9px 0 var(--gold-deep)}
+  .qlisten:active{transform:translateY(6px);box-shadow:0 3px 0 var(--gold-deep)}
+  .qword{font-family:var(--thai);font-size:clamp(60px,13vh,110px);font-weight:700;background:#fff;border-radius:32px;padding:0 36px 10px;box-shadow:0 8px 0 var(--line);line-height:1.5;color:var(--blue-deep);cursor:pointer}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,3vw,26px)}
+  .opt{--s:clamp(100px,17vw,150px);width:var(--s);height:var(--s);border-radius:30%;background:#fff;font-size:calc(var(--s)*.6);line-height:1;
+    box-shadow:0 9px 0 var(--purple);display:grid;place-items:center}
+  .opt:active{transform:translateY(6px);box-shadow:0 3px 0 var(--purple)}
+  .opt.right{background:var(--green);box-shadow:0 9px 0 var(--green-deep);animation:pop .5s}
+  .opt.shake,.tile.shake{animation:shake .45s}
+  .opt.hint,.tile.hint{animation:glow 1s infinite}
+  @keyframes pop{50%{transform:scale(1.15)}}
+  @keyframes shake{20%,60%{transform:translateX(-12px) rotate(-5deg)}40%,80%{transform:translateX(12px) rotate(5deg)}}
+  @keyframes glow{50%{box-shadow:0 9px 0 var(--purple),0 0 0 12px rgba(242,176,30,.75)}}
+  .qcap{font-family:var(--thai);font-size:clamp(30px,5vh,44px);font-weight:700;color:var(--green);min-height:1.5em;line-height:1.5}
+
+  /* spell */
+  .spellTop{display:flex;align-items:center;gap:18px}
+  .spellTop .pic{font-size:clamp(80px,17vh,140px);cursor:pointer;background:#fff;border-radius:32px;padding:10px 20px;box-shadow:0 8px 0 var(--line)}
+  .slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .slot{--s:clamp(58px,10vh,84px);min-width:var(--s);height:calc(var(--s)*1.25);border:4px dashed #b9d6c4;border-radius:18px;display:grid;place-items:center;
+    font-family:var(--thai);font-size:calc(var(--s)*.62);font-weight:700;line-height:1.5;padding:0 6px;background:rgba(255,255,255,.6);color:#d6e3db}
+  .slot.now{border-color:var(--gold);background:#fff}
+  .slot.filled{border:4px solid var(--green);background:#fff;color:var(--green);animation:pop .35s}
+  .tiles{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:720px}
+  .tile{--s:clamp(66px,11vh,92px);min-width:var(--s);height:calc(var(--s)*1.15);border-radius:22px;background:#fff;box-shadow:0 7px 0 var(--purple);
+    font-family:var(--thai);font-size:calc(var(--s)*.58);font-weight:700;line-height:1.5;padding:0 8px;display:grid;place-items:center}
+  .tile:active{transform:translateY(5px);box-shadow:0 2px 0 var(--purple)}
+  .tile.used{visibility:hidden}
+
+  /* result */
+  #result{justify-content:center;text-align:center;gap:22px}
+  .bigstars{font-size:clamp(40px,8vw,72px);letter-spacing:4px}
+  .bigstars .off{filter:grayscale(1);opacity:.3}
+  .score{font-size:clamp(28px,5vw,44px);font-weight:700;background:#fff;border-radius:24px;padding:12px 28px;box-shadow:0 6px 0 var(--line)}
+  .actions{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+  /* settings */
+  #settings{position:fixed;inset:0;background:rgba(43,47,58,.45);display:grid;place-items:center;padding:16px;z-index:5}
+  .sheet{background:#fff;border-radius:24px;padding:20px 22px;width:min(560px,100%);max-height:calc(100% - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px}
+  .sheet h2{margin:0;font-size:24px}
+  .sheet h3{margin:0 0 8px;font-size:14px;letter-spacing:.04em;color:var(--soft)}
+  .sheet p{margin:0;font-size:14px;line-height:1.55;color:var(--soft)}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:3px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font-size:17px;font-weight:700}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .done{align-self:flex-end;background:var(--green);color:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:4}
+  @media (max-width:560px){
+    .big{width:70px;height:70px;font-size:32px;border-radius:24px}.navrow{gap:10px}
+    .opts.four{display:grid;grid-template-columns:repeat(2,auto)}
+    .tag{font-size:18px;padding:6px 12px}
+    .slot{--s:clamp(44px,12vw,64px)}.tile{--s:clamp(54px,15vw,76px)}.tiles{gap:9px}
+    .spellTop .pic{font-size:72px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="bar"><a class="round" href="index.html" aria-label="All games">🏠</a><span class="spacer"></span><button class="round" data-act="settings" aria-label="Settings">⚙️</button></div>
+  <h1>คำศัพท์<small>ฟัง อ่าน สะกด · 泰语单词 · Thai words</small></h1>
+  <div class="levels" id="levels"></div>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="home" aria-label="Back">⬅️</button><span class="spacer"></span></div>
+  <h2 class="lvltitle" id="lvlTitle"></h2>
+  <div class="modes">
+    <button class="mode" data-mode="learn" style="--c:var(--green)"><span class="ic">📖</span><b>เรียนรู้</b><small>认一认 · Learn</small></button>
+    <button class="mode" data-mode="listen" style="--c:var(--gold)"><span class="ic">👂</span><b>ฟังแล้วหารูป</b><small>听一听 · Listen &amp; find</small><span class="st" id="st_listen"></span></button>
+    <button class="mode" data-mode="read" style="--c:var(--blue)"><span class="ic">👀</span><b>อ่านแล้วหารูป</b><small>读一读 · Read &amp; find</small><span class="st" id="st_read"></span></button>
+    <button class="mode" data-mode="spell" style="--c:var(--purple)"><span class="ic">🧩</span><b>สะกดคำ</b><small>拼一拼 · Build the word</small><span class="st" id="st_spell"></span></button>
+  </div>
+</section>
+
+<section id="learn" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="menu" aria-label="Back">⬅️</button><span class="spacer"></span><span class="count" id="learnCount"></span></div>
+  <button class="card" data-act="sayCard" aria-label="Say it">
+    <span class="pic" id="lPic"></span><span class="word" id="lWord"></span><span class="tiles-sm" id="lTiles"></span><span class="meaning" id="lMean"></span>
+  </button>
+  <div class="navrow">
+    <button class="big" data-act="prev" aria-label="Previous">◀</button>
+    <button class="big green" data-act="sayCard" aria-label="Say it">🔊</button>
+    <button class="big purple" data-act="spellThis" aria-label="Build this word">🧩</button>
+    <button class="big" data-act="next" aria-label="Next">▶</button>
+  </div>
+</section>
+
+<section id="quiz" class="screen" hidden>
+  <div class="bar"><button class="round" data-act="quizBack" aria-label="Back">⬅️</button><span class="tag" id="quizTag"></span><div class="dots" id="dots"></div></div>
+  <div class="qwrap" id="qwrap"></div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div class="bigstars" id="bigstars"></div>
+  <div class="score" id="score"></div>
+  <div class="actions">
+    <button class="big" data-act="menu" aria-label="Back">🏠</button>
+    <button class="big green" data-act="again" aria-label="Play again">🔁</button>
+  </div>
+</section>
+
+<div id="settings" hidden>
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <h2>ตั้งค่า · 设置 · Settings</h2>
+    <div><h3>INSTRUCTIONS IN · คำสั่งพูดเป็น · 指令语言</h3><div class="seg" id="setUi"></div></div>
+    <div><h3>ALSO SAY THE MEANING IN · พูดความหมายเป็น · 意思</h3><div class="seg" id="setMean"></div></div>
+    <div><h3>สะกดคำ: FAINT LETTERS IN THE BOXES · ตัวช่วยในช่อง</h3><div class="seg" id="setGhost"></div></div>
+    <p id="voiceInfo"></p>
+    <p>สะกดคำ splits each word into the pieces children write one at a time; a vowel or tone mark that sits above or below a letter stays with that letter (ช้ + า + ง = ช้าง).</p>
+    <button class="done" data-act="closeSettings">เสร็จแล้ว · 好了</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// themes, roughly easiest (short everyday words) to hardest; each word: [Thai, picture, 中文, English]
+const LEVELS=[
+  {name:'สัตว์',zh:'动物',en:'Animals',c:'var(--orange)',words:[['แมว','🐱','猫','cat'],['หมา','🐶','狗','dog'],['ปลา','🐟','鱼','fish'],['นก','🐦','鸟','bird'],['ไก่','🐔','鸡','chicken'],['หมู','🐷','猪','pig'],['ช้าง','🐘','大象','elephant'],['ลิง','🐒','猴子','monkey']]},
+  {name:'ร่างกาย',zh:'身体',en:'My body',c:'var(--pink)',words:[['ตา','👁️','眼睛','eye'],['หู','👂','耳朵','ear'],['ปาก','👄','嘴巴','mouth'],['มือ','✋','手','hand'],['เท้า','🦶','脚','foot'],['ฟัน','🦷','牙齿','tooth'],['จมูก','👃','鼻子','nose'],['ผม','💇','头发','hair']]},
+  {name:'อาหาร',zh:'食物',en:'Food',c:'var(--gold)',words:[['ข้าว','🍚','米饭','rice'],['ไข่','🥚','蛋','egg'],['นม','🥛','牛奶','milk'],['น้ำ','💧','水','water'],['กล้วย','🍌','香蕉','banana'],['ส้ม','🍊','橙子','orange'],['แตงโม','🍉','西瓜','watermelon'],['ขนม','🍪','点心','snack']]},
+  {name:'ครอบครัว',zh:'家人',en:'Family',c:'var(--green)',words:[['พ่อ','👨','爸爸','dad'],['แม่','👩','妈妈','mum'],['ปู่','👴','爷爷','grandpa'],['ย่า','👵','奶奶','grandma'],['พี่','🧒','哥哥姐姐','big brother or sister'],['น้อง','👶','弟弟妹妹','little brother or sister']]},
+  {name:'ในบ้าน',zh:'家里',en:'At home',c:'var(--blue)',words:[['บ้าน','🏠','房子','house'],['ประตู','🚪','门','door'],['เตียง','🛏️','床','bed'],['เก้าอี้','🪑','椅子','chair'],['ทีวี','📺','电视','TV'],['หนังสือ','📖','书','book'],['ดินสอ','✏️','铅笔','pencil'],['นาฬิกา','⏰','钟','clock']]},
+  {name:'ยานพาหนะ',zh:'交通工具',en:'Vehicles',c:'var(--purple)',words:[['รถ','🚗','汽车','car'],['รถไฟ','🚆','火车','train'],['เรือ','🚢','船','ship'],['เครื่องบิน','✈️','飞机','plane'],['จักรยาน','🚲','自行车','bike'],['รถเมล์','🚌','公交车','bus'],['ตุ๊กตุ๊ก','🛺','嘟嘟车','tuk-tuk'],['จรวด','🚀','火箭','rocket']]},
+  {name:'ธรรมชาติ',zh:'大自然',en:'Nature',c:'var(--green)',words:[['ดอกไม้','🌸','花','flower'],['ต้นไม้','🌳','树','tree'],['ฝน','🌧️','雨','rain'],['ดาว','⭐','星星','star'],['ดวงจันทร์','🌙','月亮','moon'],['ภูเขา','⛰️','山','mountain'],['ทะเล','🌊','海','sea'],['ไฟ','🔥','火','fire']]},
+].map(l=>({...l,words:l.words.map(([w,pic,zh,en])=>({w,pic,zh,en}))}));
+const QN=8;
+// a vowel or tone mark written above/below a letter belongs to that letter's tile
+const MARKS='ัิีึืฺุู็่้๊๋์ํ';
+function pieces(w){const out=[];for(const ch of w){if(MARKS.includes(ch)&&out.length)out[out.length-1]+=ch;else out.push(ch)}return out}
+
+// ---------- storage ----------
+let store={ui:'th',mean:'zh',ghost:true,best:{}};
+try{Object.assign(store,JSON.parse(localStorage.getItem('thaiWords1')||'{}'))}catch(e){}
+if(!['th','zh'].includes(store.ui))store.ui='th';if(!['zh','en','off'].includes(store.mean))store.mean='zh';
+const save=()=>{try{localStorage.setItem('thaiWords1',JSON.stringify(store))}catch(e){}};
+
+// ---------- speech ----------
+const synth=window.speechSynthesis;let voice={zh:null,th:null,en:null},tok=0;
+function pickVoices(){
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  const odd=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+  voice.th=vs.find(v=>/^th/i.test(tag(v))&&/Kanya|Narisa|Premwadee|Niwat/i.test(v.name))||vs.find(v=>/^th/i.test(tag(v))&&!odd.test(v.name))||null;
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!odd.test(v.name))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v))&&!odd.test(v.name));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en[0]||null;
+  $('#voiceInfo').textContent=(voice.th?`Thai voice: ${voice.th.name}. `:'No Thai voice found. iPad/iPhone: Settings › Accessibility › Spoken Content › Voices › Thai › Kanya. ')
+    +(voice.zh?`Mandarin voice: ${voice.zh.name}.`:'No Mandarin voice found (needed for Chinese meanings/instructions).');
+}
+if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+function speak(lines,done,btn){
+  const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
+  if(!synth){setTimeout(finish,1000);return}
+  synth.cancel();btn&&btn.classList.add('talking');
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:l[0]==='th'?140:90),0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+    u.rate=l==='en'?.9:.8;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
+}
+const tell=(th,zh)=>store.ui==='zh'?['zh',zh]:['th',th];
+const meanLine=w=>store.mean==='off'?[]:[[store.mean,w[store.mean]]];
+const sayWord=(w,pre=[],done,btn)=>speak([...pre,['th',w.w],...meanLine(w)],done,btn);
+const praise=()=>tell(rnd(['เก่งมาก!','ถูกต้อง!','เยี่ยมเลย!']),rnd(['对了！','真棒！','太好了！']));
+const stopTalk=()=>{tok++;synth&&synth.cancel()};
+
+// ---------- sound + confetti ----------
+let actx=null;
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function tone(notes,type='sine',vol=.18){if(!actx)return;const t0=actx.currentTime;notes.forEach(([f,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0+a);g.gain.linearRampToValueAtTime(vol,t0+a+.02);g.gain.exponentialRampToValueAtTime(.001,t0+a+d);o.connect(g).connect(actx.destination);o.start(t0+a);o.stop(t0+a+d+.05)})}
+const ding=()=>tone([[659,0,.25],[784,.12,.25],[1047,.24,.45]]);
+const boop=()=>tone([[262,0,.18],[196,.12,.3]],'triangle',.15);
+const click=n=>tone([[523*Math.pow(2,n/12),0,.12]],'sine',.12);
+const fanfare=()=>tone([[523,0,.2],[659,.16,.2],[784,.32,.2],[880,.48,.2],[1047,.64,.6]]);
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n=80){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const cols=['#1f9d6b','#f2b01e','#3f86d6','#e5527d','#7a4fd0'];
+  for(let i=0;i<n;i++)bits.push({x:innerWidth*(.2+.6*Math.random()),y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-8-Math.random()*10,r:Math.random()*6.3,c:rnd(cols),s:6+Math.random()*8,l:100});
+  if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.45;b.r+=.2;b.l--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
+  bits=bits.filter(b=>b.l>0&&b.y<innerHeight+20);raf=bits.length?requestAnimationFrame(frame):(cx.clearRect(0,0,innerWidth,innerHeight),0)}
+
+// ---------- screens ----------
+const SCREENS=['home','menu','learn','quiz','result'];
+function show(id){SCREENS.forEach(s=>$('#'+s).hidden=s!==id)}
+let L=0;
+const words=()=>LEVELS[L].words;
+const starsFor=k=>{const b=store.best[k];if(b==null)return'';const s=Math.round(b/QN*5);return'⭐'.repeat(s)+'<span style="opacity:.25">'+'⭐'.repeat(5-s)+'</span>'};
+function renderHome(){
+  $('#levels').innerHTML=LEVELS.map((lv,i)=>`<button class="lvl" data-level="${i}" style="--c:${lv.c}" aria-label="${lv.en}"><span class="pics">${lv.words.slice(0,3).map(w=>w.pic).join('')}</span>
+    <span class="name">${lv.name}</span><span class="sub">${lv.zh} · ${lv.en}</span><span class="st">${starsFor(i+'listen')||starsFor(i+'read')||starsFor(i+'spell')}</span></button>`).join('');
+  show('home');
+}
+function openLevel(i){
+  L=i;const lv=LEVELS[i];$('#lvlTitle').textContent=`${lv.words.slice(0,4).map(w=>w.pic).join('')} ${lv.name}`;
+  ['listen','read','spell'].forEach(m=>$('#st_'+m).innerHTML=starsFor(i+m));
+  show('menu');speak([['th',lv.name],tell('อยากเล่นอะไรดี?','你想怎么玩？')]);
+}
+
+// ---------- learn ----------
+let li=0;
+function learn(i=0){li=i;show('learn');drawCard();sayCard()}
+function drawCard(){
+  const w=words()[li];
+  $('#lPic').textContent=w.pic;$('#lWord').textContent=w.w;
+  $('#lTiles').innerHTML=pieces(w.w).map(p=>`<span>${p}</span>`).join('');
+  $('#lMean').textContent=store.mean==='off'?'':w[store.mean];
+  $('#learnCount').textContent=`${li+1} / ${words().length}`;
+}
+function sayCard(){sayWord(words()[li],[],null,$('#lPic'))}
+
+// ---------- quizzes ----------
+let Q=null,spellFrom=null;
+function makeList(){const out=[];while(out.length<QN)out.push(...shuffle(words()));return out.slice(0,QN)}
+function startQuiz(mode,only){
+  spellFrom=only!=null?'learn':null;
+  Q={mode,list:only!=null?[words()[only]]:makeList(),i:0,score:0,results:[]};show('quiz');
+  $('#quizTag').textContent={listen:'ฟังแล้วหารูป',read:'อ่านแล้วหารูป',spell:'สะกดคำ'}[mode];
+  nextQ();
+}
+const N=()=>Q.list.length;
+function dots(){$('#dots').innerHTML=N()>1?Array.from({length:N()},(_,i)=>`<span class="dot ${i<Q.results.length?(Q.results[i]?'ok':'miss'):i===Q.i?'cur':''}"></span>`).join(''):''}
+function nextQ(){
+  const w=Q.list[Q.i];Q.cur=w;Q.tries=0;Q.busy=false;dots();
+  if(Q.mode==='spell')return spellQ();
+  const n=L<2?3:4;Q.opts=shuffle([w,...shuffle(words().filter(x=>x!==w)).slice(0,n-1)]);
+  $('#qwrap').innerHTML=(Q.mode==='listen'?`<button class="qlisten" data-act="ask" aria-label="Listen again">🔊</button>`:`<div class="qword" data-act="ask">${w.w}</div>`)
+    +`<div class="opts ${n===4?'four':''}">${Q.opts.map((o,k)=>`<button class="opt" data-opt="${k}" aria-label="${o.en}">${o.pic}</button>`).join('')}</div><div class="qcap" id="qcap"></div>`;
+  ask();
+}
+function ask(){
+  const w=Q.cur,btn=$('.qlisten')||$('.qword')||$('#sPic');
+  if(Q.mode==='listen')speak(store.ui==='zh'?[['zh','找一找'],['th',w.w]]:[['th','หา... '+w.w]],null,btn);
+  else if(Q.mode==='read')speak([tell('อ่านคำนี้ แล้วหารูปนะ','读一读这个词，找出图片。')],null,btn);
+  else speak([...(store.ui==='zh'?[['zh','拼一拼']]:[['th','มาสะกดคำว่า']]),['th',w.w]],null,btn);
+}
+function choose(k,el){
+  if(Q.busy)return;const o=Q.opts[k],w=Q.cur;
+  if(o===w){
+    Q.busy=true;const first=Q.tries===0;if(first)Q.score++;Q.results.push(first);
+    el.classList.add('right');ding();$('#qcap').textContent=w.w;
+    sayWord(w,[praise()],()=>setTimeout(()=>{Q.i++;Q.i<N()?nextQ():finishQuiz()},500));
+  }else{
+    Q.tries++;boop();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    if(Q.tries>=2)document.querySelector(`[data-opt="${Q.opts.indexOf(w)}"]`).classList.add('hint');
+    // say what she tapped, so a wrong tap still teaches
+    speak(store.ui==='zh'?[['zh','这是'],['th',o.w],['zh','再找一找！']]:[['th',`นี่คือ ${o.w}... ลองใหม่นะ`]]);
+  }
+}
+
+// ---------- spell: tap the pieces in order ----------
+function spellQ(){
+  const w=Q.cur,ps=pieces(w.w);Q.ps=ps;Q.pos=0;Q.miss=0;
+  const have=new Set(ps),extra=shuffle([...new Set(words().filter(x=>x!==w).flatMap(x=>pieces(x.w)))].filter(p=>!have.has(p))).slice(0,ps.length<=3?2:3);
+  Q.tiles=shuffle([...ps,...extra]);
+  $('#qwrap').innerHTML=`<div class="spellTop"><span class="pic" id="sPic" data-act="ask">${w.pic}</span></div>
+    <div class="slots">${ps.map((p,i)=>`<div class="slot ${i===0?'now':''}" id="slot${i}">${store.ghost?p:''}</div>`).join('')}</div>
+    <div class="tiles">${Q.tiles.map((t,k)=>`<button class="tile" data-tile="${k}">${t}</button>`).join('')}</div>`;
+  ask();
+}
+function tapTile(k,el){
+  if(Q.busy||el.classList.contains('used'))return;
+  const want=Q.ps[Q.pos];
+  if(Q.tiles[k]===want){
+    el.classList.add('used');const s=$('#slot'+Q.pos);s.textContent=want;s.className='slot filled';click(Q.pos*2);
+    Q.pos++;Q.miss=0;document.querySelectorAll('.tile.hint').forEach(t=>t.classList.remove('hint'));
+    if(Q.pos<Q.ps.length){$('#slot'+Q.pos).classList.add('now');return}
+    Q.busy=true;const first=Q.tries===0;if(first)Q.score++;Q.results.push(first);ding();confetti(40);
+    sayWord(Q.cur,[praise()],()=>setTimeout(()=>{if(spellFrom){show('learn');drawCard();return}Q.i++;Q.i<N()?nextQ():finishQuiz()},500));
+  }else{
+    Q.tries++;Q.miss++;boop();el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    if(Q.miss>=2){const i=Q.tiles.findIndex((t,j)=>t===want&&!document.querySelector(`[data-tile="${j}"]`).classList.contains('used'));
+      document.querySelector(`[data-tile="${i}"]`)?.classList.add('hint')}
+    speak([['th',Q.cur.w]]); // hear the word again: which sound comes next?
+  }
+}
+function finishQuiz(){
+  const k=L+Q.mode,s=Q.score;store.best[k]=Math.max(store.best[k]??0,s);save();
+  show('result');const st=Math.round(s/QN*5);
+  $('#bigstars').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<st?'':'off'}">⭐</span>`).join('');
+  $('#score').textContent=`${s} / ${QN}`;
+  if(s>=QN-2){fanfare();confetti(160)}
+  const end=s===QN?['ถูกหมดเลย! เก่งที่สุด!','全对！太厉害了！']:s>=QN-2?['เก่งมาก!','真棒！']:['มาฝึกอีกครั้งนะ','我们再练习一次吧！'];
+  setTimeout(()=>speak([tell(`ได้ ${s} จาก ${QN} ข้อ. ${end[0]}`,`你答对了${s}题，一共${QN}题。${end[1]}`)]),400);
+}
+
+// ---------- settings ----------
+function chip(label,on,fn){const b=document.createElement('button');b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();save();buildSettings()};return b}
+function buildSettings(){
+  $('#setUi').replaceChildren(chip('ไทย',store.ui==='th',()=>store.ui='th'),chip('中文',store.ui==='zh',()=>store.ui='zh'));
+  $('#setMean').replaceChildren(...[['zh','中文'],['en','English'],['off','ไม่พูด Off']].map(([k,l])=>chip(l,store.mean===k,()=>store.mean=k)));
+  $('#setGhost').replaceChildren(chip('แสดง Show',store.ghost,()=>store.ghost=true),chip('ซ่อน Hide',!store.ghost,()=>store.ghost=false));
+}
+
+// ---------- input ----------
+document.addEventListener('click',e=>{
+  audio();
+  const lv=e.target.closest('[data-level]');if(lv){openLevel(+lv.dataset.level);return}
+  const m=e.target.closest('[data-mode]');if(m){m.dataset.mode==='learn'?learn(0):startQuiz(m.dataset.mode);return}
+  const o=e.target.closest('[data-opt]');if(o){choose(+o.dataset.opt,o);return}
+  const t=e.target.closest('[data-tile]');if(t){tapTile(+t.dataset.tile,t);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const n=words().length;
+  switch(a.dataset.act){
+    case'home':stopTalk();renderHome();break;
+    case'menu':stopTalk();openLevel(L);break;
+    case'quizBack':stopTalk();if(spellFrom){show('learn');drawCard()}else openLevel(L);break;
+    case'sayCard':sayCard();break;
+    case'prev':li=(li-1+n)%n;drawCard();sayCard();break;
+    case'next':li=(li+1)%n;drawCard();sayCard();break;
+    case'spellThis':startQuiz('spell',li);break;
+    case'ask':ask();break;
+    case'again':startQuiz(Q.mode);break;
+    case'settings':buildSettings();$('#settings').hidden=false;break;
+    case'closeSettings':$('#settings').hidden=true;if(!$('#learn').hidden)drawCard();break;
+  }
+});
+renderHome();
+</script>
+</body>
+</html>

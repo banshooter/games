@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>เพราะอะไร · Cause &amp; effect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap">
+<style>
+  :root{
+    --paper1:#fff1f4; --paper2:#eaf6ff; --ink:#2b2f3a; --soft:#6f7787; --line:#e3dbe6;
+    --green:#1f9d6b; --green-deep:#137350; --gold:#f2b01e; --blue:#3f86d6; --blue-deep:#2a64a8; --pink:#e5527d; --purple:#7a4fd0;
+    --font:"Mali","Sukhumvit Set","Noto Sans Thai","PingFang SC",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:linear-gradient(var(--paper1),var(--paper2));overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px))}
+  button{font-family:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:10px}
+  .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 var(--line);flex:none;text-decoration:none;color:inherit}
+  .round:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+  .round.lang{font-size:17px;font-weight:700}
+  .bar{width:100%;display:flex;align-items:center;gap:10px;flex:none}
+  .tag{white-space:nowrap;font-size:22px;font-weight:700;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--line)}
+  .spacer{flex:1}
+  .talking{animation:pulse 1s infinite}
+
+  /* home */
+  #home{overflow-y:auto}
+  h1{font-size:clamp(46px,9vw,88px);color:var(--pink);line-height:1.25;text-shadow:0 4px 0 #fff;text-align:center;margin:auto 0 0}
+  h1 small{display:block;font-size:.3em;color:var(--soft);text-shadow:none;font-weight:500}
+  .demo{display:flex;align-items:center;gap:14px;font-size:clamp(44px,8vw,70px)}
+  .demo i{font-style:normal;font-size:.6em;color:var(--soft)}
+  .big{border-radius:999px;padding:16px 40px;font-size:30px;font-weight:700;background:var(--green);color:#fff;box-shadow:0 7px 0 var(--green-deep)}
+  .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--green-deep)}
+  .note{color:var(--soft);font-size:18px;text-align:center;margin:0 0 auto}
+
+  /* play */
+  #field{position:relative;flex:1;width:100%;max-width:900px;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(40px,12vw,150px) minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:clamp(6px,1.4vh,12px);min-height:0}
+  .head{flex:none;text-align:center;font-weight:700;font-size:17px;color:var(--soft)}
+  .card{flex:1;min-height:0;position:relative;z-index:1;border-radius:22px;background:#fff;box-shadow:0 6px 0 var(--line);display:flex;align-items:center;gap:10px;padding:4px 12px;touch-action:none;
+    border:4px solid transparent;transition:background .2s}
+  .card .e{font-size:clamp(34px,7.5vh,64px);line-height:1;flex:none}
+  .card .t{font-size:clamp(14px,2.3vh,20px);font-weight:700;line-height:1.25;text-align:left}
+  #effects .card{flex-direction:row-reverse}
+  #effects .card .t{text-align:right}
+  .card.sel{border-color:var(--gold);background:#fff8e0;transform:scale(1.03)}
+  .card.ok{background:#e6f6ee;border-color:var(--green);box-shadow:0 6px 0 #bfe5d1}
+  .card.ok .e{animation:pop .5s}
+  .card.no{animation:shake .4s}
+  .card.hint{animation:glow 1s ease-in-out 3}
+  #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+  #lines line{stroke-linecap:round;stroke-width:9}
+  #lines .done{stroke:var(--green)}
+  #lines .live{stroke:var(--gold);stroke-dasharray:2 16}
+  #lines circle{fill:var(--green)}
+  #winbox{position:absolute;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none}
+  #winbox .box{pointer-events:auto;background:#fff;border-radius:30px;padding:18px 28px;box-shadow:0 10px 0 var(--line),0 10px 40px #0002;display:flex;flex-direction:column;align-items:center;gap:10px;animation:pop .5s}
+  #winbox .stars{font-size:52px}
+  #winbox .msg{font-size:26px;font-weight:700;color:var(--green)}
+
+  #confetti{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:9}
+  @keyframes pulse{50%{transform:scale(1.1)}}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  @keyframes glow{50%{border-color:var(--gold);background:#fff8e0}}
+  @media (max-width:560px){.bar{gap:6px}.round{width:46px;height:46px;font-size:22px}.round.lang{font-size:14px}.tag{font-size:17px;padding:6px 11px}
+    .card{flex-direction:column!important;justify-content:center;gap:2px;padding:4px 6px;border-radius:18px}.card .t,#effects .card .t{text-align:center;font-size:13px}.card .e{font-size:clamp(30px,6vh,48px)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<section id="home" class="screen">
+  <div class="bar"><a class="round" href="index.html" aria-label="Back to games">🏠</a><span class="spacer"></span><button class="round lang" data-act="lang" aria-label="Change language"></button></div>
+  <h1>เพราะ…ก็เลย…<small>因为…所以… · Cause &amp; effect</small></h1>
+  <div class="demo" aria-hidden="true">🌧️<i>➜</i>☂️</div>
+  <button class="big" data-act="start">▶ เล่น · 玩</button>
+  <p class="note" id="seen"></p>
+</section>
+
+<section id="play" class="screen" hidden>
+  <div class="bar">
+    <button class="round" data-act="home" aria-label="Back">⬅️</button>
+    <span class="tag" id="scoretag"></span>
+    <span class="spacer"></span>
+    <button class="round lang" data-act="lang" aria-label="Change language"></button>
+    <button class="round" data-act="say" id="sayBtn" aria-label="Hear instructions">🔊</button>
+    <button class="round" data-act="hint" aria-label="Hint">💡</button>
+    <button class="round" data-act="next" aria-label="New set">🎲</button>
+  </div>
+  <div id="field">
+    <div class="col" id="causes"></div>
+    <div></div>
+    <div class="col" id="effects"></div>
+    <svg id="lines"></svg>
+    <div id="winbox" hidden><div class="box"><div class="stars">⭐⭐⭐⭐⭐</div><div class="msg" id="winmsg"></div><button class="big" data-act="next">🎲 ➜</button></div></div>
+  </div>
+</section>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---------- 100 pairs ----------
+// cause emoji | th | zh | en  ||  effect emoji | th | zh | en  || group (pairs in the same group never share a round, so every round has one clear answer)
+const RAW=`
+🎣|ตกปลา|钓鱼|go fishing|🐟|ได้ปลา|钓到一条鱼|catch a fish|
+🌧️|ฝนตก|下雨了|it is raining|☂️|กางร่ม|打开雨伞|open an umbrella|rain
+⛈️|ฟ้าร้อง|打雷了|thunder booms|🙉|ปิดหู|捂住耳朵|cover your ears|rain
+🌦️|ฝนหยุด แดดออก|雨停了，出太阳了|the rain stops and the sun comes out|🌈|เห็นรุ้งกินน้ำ|出现彩虹|a rainbow appears|rain
+🥶|หนาว|好冷|feeling cold|🧥|ใส่เสื้อกันหนาว|穿上外套|put on a coat|cold
+❄️|หิมะตก|下雪了|it is snowing|⛄|ปั้นตุ๊กตาหิมะ|堆雪人|build a snowman|cold
+☀️|แดดร้อนมาก|太阳好晒|it is very sunny|🍦|กินไอศกรีม|吃冰淇淋|eat ice cream|sun
+🧊|น้ำแข็งโดนแดด|冰块晒太阳|ice in the sun|💦|ละลายเป็นน้ำ|化成水了|melts into water|sun
+🧺|ตากผ้ากลางแดด|在太阳下晒衣服|hang the washing in the sun|👕|ผ้าแห้ง|衣服干了|the clothes are dry|sun
+🌶️|กินพริก|吃辣椒|eat a chili|🥵|เผ็ดมาก|好辣|so spicy|
+🍋|กินมะนาว|吃柠檬|eat a lemon|😖|เปรี้ยวมาก|好酸|so sour|
+🤤|หิว|肚子饿了|feeling hungry|🍚|กินข้าว|吃饭|eat some rice|food
+👩‍🍳|แม่ทำอาหาร|妈妈做饭|mum cooks|🍲|อาหารพร้อมแล้ว|饭做好了|dinner is ready|food
+👨‍🌾|ชาวนาปลูกข้าว|农民种稻子|the farmer plants rice|🌾|ได้รวงข้าว|稻子长出来了|rice grows|food
+🥦|กินผัก|吃蔬菜|eat vegetables|💪|แข็งแรง|身体强壮|grow strong|
+🥱|ง่วงนอน|困了|feeling sleepy|🛌|เข้านอน|上床睡觉|go to bed|sleep
+🌃|นอนดึก|很晚才睡|stay up late|😪|ตื่นมาง่วง|早上很困|sleepy in the morning|sleep
+⏰|นาฬิกาปลุกดัง|闹钟响了|the alarm rings|🌅|ตื่นนอน|起床|wake up|sleep
+🏃|วิ่งเร็ว ๆ|快快地跑|run fast|😓|เหงื่อออก|出汗了|get sweaty|
+🌱|รดน้ำต้นไม้|给花浇水|water the plant|🌻|ดอกไม้บาน|花开了|the flower blooms|plant
+🥀|ลืมรดน้ำ|忘了浇水|forget to water it|🍂|ต้นไม้เหี่ยว|植物枯了|the plant dries up|plant
+🌰|ปลูกเมล็ด|种下种子|plant a seed|🌿|ต้นไม้งอก|发芽了|it sprouts|plant
+🪥|แปรงฟัน|刷牙|brush your teeth|🦷|ฟันขาวสะอาด|牙齿白白的|clean white teeth|teeth
+🍬|กินลูกอมเยอะ|吃太多糖|eat too many sweets|😣|ปวดฟัน|牙疼|toothache|teeth
+🧼|ล้างมือ|洗手|wash your hands|👐|มือสะอาด|手干净了|clean hands|clean
+🛁|อาบน้ำ|洗澡|take a bath|🫧|ตัวหอม|香香的|smell nice|clean
+🧹|กวาดบ้าน|扫地|sweep the floor|🏡|บ้านสะอาด|家里干净了|the house is clean|clean
+🧽|ล้างจาน|洗碗|wash the dishes|🍽️|จานสะอาด|碗盘干净了|clean dishes|clean
+🦶|เหยียบโคลน|踩到泥巴|step in mud|👟|รองเท้าเลอะ|鞋子脏了|muddy shoes|
+✂️|ตัดกระดาษ|用剪刀剪纸|cut with scissors|📄|กระดาษขาดเป็นสองชิ้น|纸剪成两半|the paper is in two pieces|
+🔘|กดสวิตช์|按开关|press the switch|💡|ไฟสว่าง|灯亮了|the light turns on|
+🔔|กดกริ่ง|按门铃|ring the doorbell|🚪|มีคนเปิดประตู|有人开门|someone opens the door|
+👄|เป่าลูกโป่ง|吹气球|blow into a balloon|🎈|ลูกโป่งใหญ่ขึ้น|气球变大了|the balloon gets bigger|balloon
+📌|เข็มจิ้มลูกโป่ง|针扎气球|a pin pokes the balloon|💥|ลูกโป่งแตก|气球爆了|the balloon pops|balloon
+🖐️|ปล่อยลูกโป่ง|放开气球|let go of the balloon|☁️|ลอยขึ้นฟ้า|飞上天了|it floats up to the sky|balloon
+🐔|แม่ไก่กกไข่|母鸡孵蛋|the hen sits on her eggs|🐣|ลูกเจี๊ยบออกมา|小鸡出来了|a chick hatches|
+🔥|ไฟไหม้|着火了|there is a fire|🚒|รถดับเพลิงมา|消防车来了|the fire engine comes|
+🤕|หกล้ม|摔倒了|fall down|🩹|ติดพลาสเตอร์|贴创可贴|put on a plaster|hurt
+🍌|เหยียบเปลือกกล้วย|踩到香蕉皮|step on a banana peel|💫|ลื่นล้ม|滑倒了|slip over|hurt
+🤒|ไม่สบาย|生病了|feeling sick|👩‍⚕️|ไปหาหมอ|去看医生|go to the doctor|
+🌙|กลางคืน|天黑了|it is night|⭐|เห็นดาว|看到星星|see the stars|night
+🔦|เปิดไฟฉาย|打开手电筒|turn on a torch|👀|มองเห็นในที่มืด|在黑暗中看得见|see in the dark|night
+🦴|ให้กระดูกหมา|给小狗骨头|give the puppy a bone|🐶|หมาดีใจ|小狗很开心|the puppy is happy|pet
+🐱|ลูบแมว|摸摸小猫|pet the kitty|😻|แมวชอบ|小猫很喜欢|the kitty loves it|pet
+🐕|หมาเห่า|小狗汪汪叫|the dog barks|🐈|แมววิ่งหนี|小猫跑走了|the cat runs away|pet
+🐈‍⬛|แมวเห็นหนู|小猫看到老鼠|the cat sees a mouse|🐭|หนูวิ่งหนี|老鼠逃跑了|the mouse runs away|pet
+🍃|ลมแรง|风很大|it is windy|🪁|ว่าวลอยสูง|风筝飞得高|the kite flies high|wind
+🌬️|ลมพัดใบเรือ|风吹船帆|wind blows the sail|⛵|เรือแล่นไป|船开走了|the boat sails away|wind
+🐝|ผึ้งเก็บน้ำหวาน|蜜蜂采花蜜|bees collect nectar|🍯|ได้น้ำผึ้ง|有了蜂蜜|we get honey|bug
+🐛|หนอนเข้าดักแด้|毛毛虫结茧|the caterpillar makes a cocoon|🦋|กลายเป็นผีเสื้อ|变成蝴蝶|it becomes a butterfly|bug
+🍭|ทำลูกอมตกพื้น|糖掉在地上|drop a candy on the floor|🐜|มดมาเต็มเลย|蚂蚁来了|ants come|bug
+🦟|ยุงกัด|蚊子咬|a mosquito bites|😫|คันมาก|好痒|so itchy|bug
+🐄|รีดนมวัว|挤牛奶|milk the cow|🥛|ได้นม|有了牛奶|we get milk|
+🐑|ตัดขนแกะ|剪羊毛|shear the sheep|🧶|ได้ไหมพรม|有了毛线|we get wool|
+🍊|คั้นส้ม|榨橙子|squeeze oranges|🧃|ได้น้ำส้ม|有了橙汁|we get orange juice|
+🌳|เขย่าต้นไม้|摇摇大树|shake the tree|🍎|ผลไม้ร่วง|苹果掉下来|apples fall down|
+🥚|ทอดไข่|煎鸡蛋|fry an egg|🍳|ได้ไข่ดาว|煎好荷包蛋|a fried egg|
+🌽|เอาข้าวโพดไปคั่ว|把玉米粒加热|heat the corn|🍿|กลายเป็นป๊อปคอร์น|变成爆米花|it turns into popcorn|
+🥣|เอาแป้งเข้าเตาอบ|把面团放进烤箱|put the dough in the oven|🍪|ได้คุกกี้|饼干烤好了|the cookies are ready|
+🫖|ต้มน้ำ|烧开水|boil water|♨️|มีไอน้ำร้อน|冒热气|steam comes out|
+🍜|ก๋วยเตี๋ยวร้อน|面条很烫|the noodles are hot|😗|เป่าก่อนกิน|吹一吹再吃|blow before eating|
+🔪|หั่นแตงโม|切西瓜|cut the watermelon|🍉|ได้แตงโมชิ้น|切好西瓜片|slices of watermelon|
+🧅|หั่นหัวหอม|切洋葱|cut an onion|😭|น้ำตาไหล|流眼泪|tears come out|feel
+🧸|ของเล่นหาย|玩具不见了|the toy is lost|😢|เสียใจ|很难过|feel sad|feel
+🤗|เพื่อนกอด|朋友抱抱我|a friend hugs me|😊|ดีใจ|很开心|feel happy|feel
+🪶|จั๊กจี้|挠痒痒|tickle tickle|🤣|หัวเราะ|哈哈大笑|laugh out loud|feel
+🦁|สิงโตคำราม|狮子吼叫|the lion roars|😱|ทุกคนตกใจ|大家吓一跳|everyone gets a fright|feel
+🎂|วันเกิด|过生日|it is my birthday|🎁|ได้ของขวัญ|收到礼物|get a present|gift
+🎀|แกะกล่องของขวัญ|拆开礼物|open the present|🧸|ได้ตุ๊กตาหมี|得到小熊|a teddy bear inside|gift
+🎵|เปิดเพลง|放音乐|play music|💃|เต้นรำ|跳舞|dance|music
+🎹|กดเปียโน|弹钢琴|press the piano keys|🎶|มีเสียงเพลง|发出音乐|music plays|music
+🥁|ตีกลอง|敲鼓|hit the drum|🔊|เสียงดังตูม|声音好响|a loud boom|music
+🎤|ร้องเพลงเพราะ|唱好听的歌|sing a lovely song|👏|ทุกคนปรบมือ|大家拍手|everyone claps|music
+🌊|คลื่นซัดมา|海浪冲过来|a wave comes|🏰|ปราสาททรายพัง|沙堡倒了|the sandcastle falls down|
+⚽|เตะบอล|踢球|kick the ball|🥅|เข้าประตู|进球了|goal!|
+🏁|วิ่งถึงเส้นชัยก่อน|第一个跑到终点|finish the race first|🥇|ได้เหรียญทอง|得到金牌|win a gold medal|
+🎨|ระบายสี|涂颜色|colour in|🖼️|ได้รูปสวย|画好一幅画|a pretty picture|
+🔴🟡|ผสมสีแดงกับสีเหลือง|红色加黄色|mix red and yellow|🟠|ได้สีส้ม|变成橙色|you get orange|
+🔵🟡|ผสมสีฟ้ากับสีเหลือง|蓝色加黄色|mix blue and yellow|🟢|ได้สีเขียว|变成绿色|you get green|
+🔴🔵|ผสมสีแดงกับสีฟ้า|红色加蓝色|mix red and blue|🟣|ได้สีม่วง|变成紫色|you get purple|
+🪙|หยอดกระปุกทุกวัน|每天存钱|save a coin every day|🐷|กระปุกเต็ม|存钱罐满了|the piggy bank is full|
+📱|โทรศัพท์ดัง|电话响了|the phone rings|👂|รับสาย|接电话|answer it|
+🚦|ไฟแดง|红灯亮了|the light is red|🚗|รถหยุด|车停下来|the cars stop|
+🔌|เสียบสายชาร์จ|插上充电器|plug in the charger|🔋|แบตเต็ม|电充满了|the battery is full|
+🥤|ทำแก้วน้ำหก|把水打翻了|knock over a cup|🧻|เช็ดให้แห้ง|擦干净|wipe it up|
+🧲|ใช้แม่เหล็ก|用磁铁|use a magnet|📎|ดูดคลิปหนีบกระดาษ|吸住回形针|it picks up paper clips|
+🗝️|ไขกุญแจ|用钥匙开锁|turn the key|🔓|กุญแจเปิด|锁打开了|the lock opens|
+🧨|จุดพลุ|放烟花|light the fireworks|🎆|พลุสวยบนฟ้า|天上有烟花|fireworks in the sky|
+🍞|ให้ขนมปังเป็ด|喂鸭子面包|feed the ducks|🦆|เป็ดว่ายมาหา|鸭子游过来|the ducks swim over|
+🌾|โปรยเมล็ดข้าว|撒米粒|scatter some seeds|🐦|นกบินมา|小鸟飞来了|birds fly over|food
+🍼|ป้อนนมน้อง|喂宝宝喝奶|feed the baby|👶|น้องหยุดร้องไห้|宝宝不哭了|the baby stops crying|
+💈|ไปร้านตัดผม|去理发店|go to the barber|💇|ผมสั้นลง|头发变短了|shorter hair|
+📷|จะถ่ายรูปแล้ว|要拍照了|time for a photo|😁|ยิ้มกว้าง ๆ|笑一笑|big smile|
+🚌|ขึ้นรถโรงเรียน|坐校车|get on the school bus|🏫|ถึงโรงเรียน|到学校了|arrive at school|
+📦|สั่งของ|网上买东西|order something|🚚|รถส่งของมา|快递来了|the delivery truck comes|
+💌|ส่งจดหมาย|寄信|send a letter|📬|เพื่อนได้รับจดหมาย|朋友收到信|a friend gets the letter|
+🚰|เปิดก๊อกน้ำ|打开水龙头|turn on the tap|🪣|น้ำเต็มถัง|水桶满了|the bucket fills up|
+🚽|กดชักโครก|冲马桶|flush the toilet|🌀|น้ำไหลวน|水转圈冲走|the water swirls away|
+🛠️|ซ่อมของเล่น|修玩具|fix the toy|🤖|เล่นได้อีกครั้ง|又能玩了|it works again|
+👆|กดรีโมท|按遥控器|press the remote|📺|ทีวีเปิด|电视打开了|the TV turns on|
+🍖|ย่างเนื้อ|烤肉|grill the meat|😋|หอมน่ากิน|好香好好吃|it smells yummy|
+🌋|ภูเขาไฟระเบิด|火山爆发|the volcano erupts|🔥|ลาวาร้อนไหลออกมา|流出热岩浆|hot lava flows out|
+`.trim().split('\n').map((l,i)=>{const f=l.split('|');return {i,c:f[0],cth:f[1],czh:f[2],cen:f[3],e:f[4],eth:f[5],ezh:f[6],een:f[7],g:f[8]||'p'+i}});
+const PAIRS=RAW;
+
+// ---------- storage ----------
+let store={lang:'th',score:0,deck:[],seen:[]};
+try{Object.assign(store,JSON.parse(localStorage.getItem('causeEffect1')||'{}'))}catch(e){}
+if(!['th','zh','en'].includes(store.lang))store.lang='th';
+if(!Array.isArray(store.deck))store.deck=[];if(!Array.isArray(store.seen))store.seen=[];
+const save=()=>{try{localStorage.setItem('causeEffect1',JSON.stringify(store))}catch(e){}};
+
+// ---------- speech ----------
+const synth=window.speechSynthesis;let voice={zh:null,th:null,en:null},tok=0;
+function pickVoices(){
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  const odd=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+  voice.th=vs.find(v=>/^th/i.test(tag(v))&&/Kanya|Narisa|Premwadee|Niwat/i.test(v.name))||vs.find(v=>/^th/i.test(tag(v))&&!odd.test(v.name))||null;
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!odd.test(v.name))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v))&&!odd.test(v.name));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en[0]||null;
+}
+if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+function speak(lines,done,btn){
+  const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
+  if(!synth){setTimeout(finish,1000);return}
+  synth.cancel();btn&&btn.classList.add('talking');
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:l[0]==='th'?140:90),0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+    u.rate=l==='en'?.9:.8;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
+}
+const stopTalk=()=>{tok++;synth&&synth.cancel()};
+const LANGBTN={th:'ไทย',zh:'中文',en:'EN'};
+const T=(th,zh,en)=>({th,zh,en})[store.lang];
+const say=(text,done,btn)=>speak([[store.lang,text]],done,btn);
+const ctext=p=>p['c'+store.lang],etext=p=>p['e'+store.lang];
+const sentence=p=>T(`เพราะ${p.cth} ก็เลย${p.eth}`,`因为${p.czh}，所以${p.ezh}`,`${cap(p.cen)}, so ${p.een}`);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const sayHow=btn=>say(T('จับคู่ว่า เพราะอะไร ก็เลยเป็นอย่างไร','连一连：因为什么，所以怎么样？','Match each cause to what happens next'),null,btn);
+
+// ---------- sound + confetti ----------
+let actx=null;
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function tone(notes,type='sine',vol=.18){if(!actx)return;const t0=actx.currentTime;notes.forEach(([f,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0+a);g.gain.linearRampToValueAtTime(vol,t0+a+.02);g.gain.exponentialRampToValueAtTime(.001,t0+a+d);o.connect(g).connect(actx.destination);o.start(t0+a);o.stop(t0+a+d+.05)})}
+const ding=()=>tone([[659,0,.25],[784,.12,.25],[1047,.24,.45]]);
+const boop=()=>tone([[262,0,.18],[196,.12,.3]],'triangle',.15);
+const tick=()=>tone([[880,0,.08]],'sine',.08);
+const fanfare=()=>tone([[523,0,.2],[659,.16,.2],[784,.32,.2],[880,.48,.2],[1047,.64,.6]]);
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n=90){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const cols=['#1f9d6b','#f2b01e','#3f86d6','#e5527d','#7a4fd0'];
+  for(let i=0;i<n;i++)bits.push({x:innerWidth*(.2+.6*Math.random()),y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-8-Math.random()*10,r:Math.random()*6.3,c:rnd(cols),s:6+Math.random()*8,l:100});
+  if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.45;b.r+=.2;b.l--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
+  bits=bits.filter(b=>b.l>0&&b.y<innerHeight+20);raf=bits.length?requestAnimationFrame(frame):(cx.clearRect(0,0,innerWidth,innerHeight),0)}
+
+// ---------- dealing ----------
+// a shuffled deck so all 100 pairs come up before any repeats
+function deal(n=5){
+  const pick=[],groups=new Set(),used=new Set();
+  let guard=0;
+  while(pick.length<n&&guard++<500){
+    if(!store.deck.length)store.deck=shuffle(PAIRS.map(p=>p.i));
+    let at=store.deck.findIndex(i=>!groups.has(PAIRS[i].g)&&!used.has(PAIRS[i].c)&&!used.has(PAIRS[i].e)&&!pick.some(q=>q.c===PAIRS[i].e||q.e===PAIRS[i].c));
+    if(at<0){store.deck=store.deck.concat(shuffle(PAIRS.map(p=>p.i)));continue}
+    const p=PAIRS[store.deck.splice(at,1)[0]];pick.push(p);groups.add(p.g);used.add(p.c);used.add(p.e);
+  }
+  save();return pick;
+}
+
+// ---------- play ----------
+let round=[],matched=new Set(),sel=null,misses=0,dragFrom=null,lastPt=null;
+function newRound(){
+  stopTalk();round=deal();matched=new Set();sel=null;misses=0;
+  $('#winbox').hidden=true;
+  const card=(p,side)=>`<button class="card" data-side="${side}" data-id="${p.i}" aria-label="${side==='c'?p.cen:p.een}"><span class="e">${side==='c'?p.c:p.e}</span><span class="t">${side==='c'?ctext(p):etext(p)}</span></button>`;
+  $('#causes').innerHTML=`<div class="head">${T('เพราะ…','因为…','Because…')}</div>`+round.map(p=>card(p,'c')).join('');
+  $('#effects').innerHTML=`<div class="head">${T('ก็เลย…','所以…','So…')}</div>`+shuffle(round).map(p=>card(p,'e')).join('');
+  drawLines();updateTags();
+}
+function updateTags(){$('#scoretag').textContent='⭐ '+store.score}
+const cardOf=(side,id)=>document.querySelector(`.card[data-side="${side}"][data-id="${id}"]`);
+function centreEdge(el,side){const f=$('#field').getBoundingClientRect(),r=el.getBoundingClientRect();
+  return [side==='c'?r.right-f.left:r.left-f.left,r.top+r.height/2-f.top]}
+function drawLines(){
+  let s='';
+  for(const id of matched){const a=centreEdge(cardOf('c',id),'c'),b=centreEdge(cardOf('e',id),'e');
+    s+=`<line class="done" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><circle cx="${a[0]}" cy="${a[1]}" r="8"/><circle cx="${b[0]}" cy="${b[1]}" r="8"/>`}
+  if(dragFrom&&lastPt){const el=cardOf(dragFrom.side,dragFrom.id),a=centreEdge(el,dragFrom.side),f=$('#field').getBoundingClientRect();
+    s+=`<line class="live" x1="${a[0]}" y1="${a[1]}" x2="${lastPt[0]-f.left}" y2="${lastPt[1]-f.top}"/>`}
+  $('#lines').innerHTML=s;
+}
+function select(el){
+  document.querySelectorAll('.card.sel').forEach(c=>c.classList.remove('sel'));
+  sel=el?{side:el.dataset.side,id:+el.dataset.id}:null;if(el){el.classList.add('sel');tick()}
+}
+function sayCard(el){const p=PAIRS[+el.dataset.id];say(el.dataset.side==='c'?ctext(p):etext(p))}
+function tryPair(a,b){ // a,b = {side,id}
+  if(a.side===b.side)return false;
+  const ca=cardOf(a.side,a.id),cb=cardOf(b.side,b.id);
+  if(a.id===b.id){
+    matched.add(a.id);select(null);ca.classList.add('ok');cb.classList.add('ok');ding();drawLines();
+    store.score++;if(!store.seen.includes(a.id))store.seen.push(a.id);save();updateTags();
+    const p=PAIRS[a.id];
+    if(matched.size===round.length)say(sentence(p),()=>finishRound());else say(sentence(p));
+    if(matched.size===round.length)setTimeout(()=>{if(!$('#winbox').hidden)return;finishRound()},6000);
+  }else{
+    boop();misses++;[ca,cb].forEach(c=>{c.classList.remove('no');void c.offsetWidth;c.classList.add('no')});select(null);
+    say(T('ลองใหม่นะ','再试试','Try again'));
+    if(misses>=2){const c=a.side==='c'?ca:cb;const right=cardOf(a.side==='c'?'e':'c',a.id);right.classList.remove('hint');void right.offsetWidth;right.classList.add('hint')}
+  }
+  return true;
+}
+function finishRound(){
+  if(!$('#winbox').hidden||matched.size<round.length)return;
+  fanfare();confetti();$('#winmsg').textContent=T('เก่งมาก!','真棒！','Great job!');$('#winbox').hidden=false;
+  say(T('เก่งมาก! ครบทุกคู่แล้ว','真棒！全部连对了！','Great job! You matched them all!'));
+}
+function hint(){
+  const left=round.filter(p=>!matched.has(p.i));if(!left.length)return;const p=sel?PAIRS[sel.id]:rnd(left);
+  if(matched.has(p.i))return;
+  for(const s of ['c','e']){const c=cardOf(s,p.i);c.classList.remove('hint');void c.offsetWidth;c.classList.add('hint')}
+  say(ctext(p));
+}
+
+// pointer: drag from one card to a card on the other side, or tap one then the other
+const field=$('#field');
+field.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.card');if(!el||el.classList.contains('ok'))return;audio();e.preventDefault();
+  const here={side:el.dataset.side,id:+el.dataset.id};
+  if(sel&&sel.side!==here.side){tryPair(sel,here);return}
+  select(el);sayCard(el);dragFrom=here;lastPt=[e.clientX,e.clientY];
+  try{field.setPointerCapture(e.pointerId)}catch(_){}
+});
+field.addEventListener('pointermove',e=>{if(!dragFrom)return;lastPt=[e.clientX,e.clientY];drawLines()});
+field.addEventListener('pointerup',e=>{
+  if(!dragFrom)return;const from=dragFrom;dragFrom=null;lastPt=null;
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('.card');
+  if(el&&!el.classList.contains('ok')&&el.dataset.side!==from.side)tryPair(from,{side:el.dataset.side,id:+el.dataset.id});
+  drawLines();
+});
+field.addEventListener('pointercancel',()=>{dragFrom=null;lastPt=null;drawLines()});
+
+// ---------- screens ----------
+function show(id){['home','play'].forEach(s=>$('#'+s).hidden=s!==id)}
+function renderHome(){
+  document.querySelectorAll('.lang').forEach(b=>b.textContent=LANGBTN[store.lang]);
+  $('#seen').textContent=store.seen.length?`${store.seen.length} / ${PAIRS.length} ✓`:`${PAIRS.length} ${T('คู่','对','pairs')}`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.classList.contains('card'))return;audio();
+  switch(b.dataset.act){
+    case 'start':show('play');requestAnimationFrame(()=>{newRound();setTimeout(()=>sayHow($('#sayBtn')),300)});break;
+    case 'home':stopTalk();show('home');renderHome();break;
+    case 'lang':store.lang={th:'zh',zh:'en',en:'th'}[store.lang];save();renderHome();
+      if(!$('#play').hidden){document.querySelectorAll('.card').forEach(c=>{const p=PAIRS[+c.dataset.id];c.querySelector('.t').textContent=c.dataset.side==='c'?ctext(p):etext(p)});
+        $('#causes .head').textContent=T('เพราะ…','因为…','Because…');$('#effects .head').textContent=T('ก็เลย…','所以…','So…');}
+      say(T('ภาษาไทย','中文','English'));break;
+    case 'say':sayHow(b);break;
+    case 'hint':hint();break;
+    case 'next':newRound();break;
+  }
+});
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawLines,120)});
+renderHome();
+</script>
+</body>
+</html>

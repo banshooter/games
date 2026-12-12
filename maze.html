@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>เขาวงกต · Maze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap">
+<style>
+  :root{
+    --paper1:#eaf6ff; --paper2:#fff6dc; --ink:#2b2f3a; --soft:#6f7787; --line:#d5e3ef;
+    --green:#1f9d6b; --green-deep:#137350; --gold:#f2b01e; --blue:#3f86d6; --pink:#e5527d; --purple:#7a4fd0; --orange:#ef7d2d;
+    --wall:#34466b;
+    --font:"Mali","Sukhumvit Set","Noto Sans Thai","PingFang SC",system-ui,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:linear-gradient(var(--paper1),var(--paper2));overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px))}
+  button{font-family:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none}
+  button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .screen{height:100%;display:flex;flex-direction:column;align-items:center;padding-block:10px;gap:12px}
+  .round{width:58px;height:58px;border-radius:50%;background:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 5px 0 var(--line);flex:none;text-decoration:none;color:inherit}
+  .round:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+  .round.lang{font-size:17px;font-weight:700}
+  .bar{width:100%;display:flex;align-items:center;gap:10px;flex:none}
+  .tag{white-space:nowrap;font-size:22px;font-weight:700;background:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 0 var(--line)}
+  .spacer{flex:1}
+  .talking{animation:pulse 1s infinite}
+
+  /* home */
+  h1{font-size:clamp(46px,9vw,88px);color:var(--blue);line-height:1.25;text-shadow:0 4px 0 #fff;text-align:center;margin:auto 0 0}
+  h1 small{display:block;font-size:.3em;color:var(--soft);text-shadow:none;font-weight:500}
+  .hero{font-size:clamp(40px,8vw,70px);letter-spacing:.1em}
+  .levels{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-bottom:auto;max-width:900px}
+  .lvl{width:160px;padding:14px 8px 12px;border-radius:26px;background:#fff;box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:6px}
+  .lvl:active{transform:translateY(6px);box-shadow:0 2px 0 var(--line)}
+  .lvl b{font-size:44px;line-height:1;color:var(--c)}
+  .lvl svg{width:64px;height:64px}
+  .lvl small{font-size:16px;color:var(--soft);line-height:1.2;text-align:center}
+  .lvl .won{font-size:17px;font-weight:700;min-height:1.2em}
+
+  /* play */
+  #wrap{flex:1;width:100%;min-height:0;display:grid;place-items:center}
+  #board{position:relative;touch-action:none}
+  #maze{display:block;border-radius:18px;background:#fff;box-shadow:0 8px 0 var(--line)}
+  .sprite{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:none;line-height:1}
+  .sprite span{display:block}
+  #hero{transition:transform .08s linear;z-index:2}
+  #hero.bump span{animation:shake .3s}
+  #hero.idle span{animation:bob 1.6s ease-in-out infinite}
+  #goal span{animation:bob 1.2s ease-in-out infinite}
+  #goal.got span{animation:pop .6s}
+  .ring{position:absolute;border-radius:50%;border:5px solid var(--gold);pointer-events:none;animation:ring 1s ease-out 3}
+  #winbox{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  #winbox .card{pointer-events:auto;background:#fff;border-radius:30px;padding:18px 26px;box-shadow:0 10px 0 var(--line),0 10px 40px #0002;display:flex;flex-direction:column;align-items:center;gap:10px;animation:pop .5s}
+  #winbox .pics{font-size:64px}
+  #winbox .msg{font-size:26px;font-weight:700;color:var(--green);text-align:center}
+  .big{border-radius:999px;padding:14px 34px;font-size:26px;font-weight:700;background:var(--green);color:#fff;box-shadow:0 7px 0 var(--green-deep)}
+  .big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--green-deep)}
+
+  #confetti{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:9}
+  @media (max-width:560px){.bar{gap:6px}.round{width:46px;height:46px;font-size:22px}.round.lang{font-size:14px}.tag{font-size:17px;padding:6px 11px}#wontag{display:none}.lvl{width:46%;padding:10px 6px;gap:4px}.lvl b{font-size:32px}.lvl svg{width:44px;height:44px}.hero{font-size:36px}}
+  #home{overflow-y:auto}
+  @keyframes pulse{50%{transform:scale(1.1)}}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+  @keyframes bob{50%{transform:translateY(-12%)}}
+  @keyframes shake{20%,60%{transform:translateX(-12%)}40%,80%{transform:translateX(12%)}}
+  @keyframes ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<section id="home" class="screen">
+  <div class="bar"><a class="round" href="index.html" aria-label="Back to games">🏠</a><span class="spacer"></span><button class="round lang" data-act="lang" aria-label="Change language"></button></div>
+  <h1>เขาวงกต<small>迷宫 · Maze</small></h1>
+  <div class="hero" aria-hidden="true">🐭〰️🧀</div>
+  <div class="levels" id="levels"></div>
+</section>
+
+<section id="play" class="screen" hidden>
+  <div class="bar">
+    <button class="round" data-act="home" aria-label="Levels">⬅️</button>
+    <span class="tag" id="lvtag"></span>
+    <span class="tag" id="wontag"></span>
+    <span class="spacer"></span>
+    <button class="round" data-act="say" id="sayBtn" aria-label="Hear instructions">🔊</button>
+    <button class="round" data-act="hint" aria-label="Show the way">💡</button>
+    <button class="round" data-act="clear" aria-label="Start again">↩️</button>
+    <button class="round" data-act="new" aria-label="New maze">🎲</button>
+  </div>
+  <div id="wrap">
+    <div id="board">
+      <canvas id="maze"></canvas>
+      <div class="sprite" id="goal"><span></span></div>
+      <div class="sprite" id="hero"><span></span></div>
+      <div id="winbox" hidden><div class="card"><div class="pics" id="winpics"></div><div class="msg" id="winmsg"></div><button class="big" data-act="new">🎲 ➜</button></div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+// ---------- data ----------
+// short side of the maze (cells) for each level; the long side follows the screen shape
+const LEVELS=[
+  {n:3,c:'var(--green)', th:'ง่ายมาก',zh:'很简单',en:'Very easy'},
+  {n:5,c:'var(--blue)',  th:'ง่าย',  zh:'简单',  en:'Easy'},
+  {n:7,c:'var(--gold)',  th:'กลาง',  zh:'中等',  en:'Medium'},
+  {n:9,c:'var(--orange)',th:'ยาก',   zh:'难',    en:'Hard'},
+  {n:12,c:'var(--pink)', th:'ยากมาก',zh:'很难',  en:'Very hard'},
+];
+// [hero, goal, path colour, th hero, th goal, zh hero, zh goal, en hero, en goal]
+const THEMES=[
+  ['🐭','🧀','#f2b01e','หนู','ชีส','小老鼠','奶酪','mouse','cheese'],
+  ['🐰','🥕','#ef7d2d','กระต่าย','แครอท','小兔子','胡萝卜','bunny','carrot'],
+  ['🐝','🌻','#e0a800','ผึ้ง','ดอกไม้','小蜜蜂','花','bee','flower'],
+  ['🐶','🦴','#3f86d6','หมา','กระดูก','小狗','骨头','puppy','bone'],
+  ['🐵','🍌','#c9a100','ลิง','กล้วย','小猴子','香蕉','monkey','banana'],
+  ['🐧','🐟','#3fa7d6','เพนกวิน','ปลา','企鹅','鱼','penguin','fish'],
+  ['🐻','🍯','#c98a00','หมี','น้ำผึ้ง','小熊','蜂蜜','bear','honey'],
+  ['🐱','🥛','#e5527d','แมว','นม','小猫','牛奶','kitty','milk'],
+  ['🐸','🪷','#1f9d6b','กบ','ดอกบัว','小青蛙','荷花','frog','lotus'],
+  ['🚗','🏠','#7a4fd0','รถ','บ้าน','小汽车','家','car','house'],
+];
+
+// ---------- storage ----------
+let store={lang:'th',won:[0,0,0,0,0]};
+try{Object.assign(store,JSON.parse(localStorage.getItem('maze1')||'{}'))}catch(e){}
+if(!['th','zh','en'].includes(store.lang))store.lang='th';
+if(!Array.isArray(store.won)||store.won.length!==5)store.won=[0,0,0,0,0];
+const save=()=>{try{localStorage.setItem('maze1',JSON.stringify(store))}catch(e){}};
+
+// ---------- speech ----------
+const synth=window.speechSynthesis;let voice={zh:null,th:null,en:null},tok=0;
+function pickVoices(){
+  if(!synth)return;const vs=synth.getVoices(),tag=v=>(v.lang||'').replace('_','-');
+  const odd=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+  voice.th=vs.find(v=>/^th/i.test(tag(v))&&/Kanya|Narisa|Premwadee|Niwat/i.test(v.name))||vs.find(v=>/^th/i.test(tag(v))&&!odd.test(v.name))||null;
+  voice.zh=vs.find(v=>/^zh-CN/i.test(tag(v))&&/Tingting|Ting-Ting|Lili|Xiaoxiao/i.test(v.name))||vs.find(v=>/^zh-CN/i.test(tag(v))&&!odd.test(v.name))||null;
+  const en=vs.filter(v=>/^en/i.test(tag(v))&&!odd.test(v.name));voice.en=en.find(v=>/Samantha|Google US|Aria|Jenny|Karen/i.test(v.name))||en[0]||null;
+}
+if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+function speak(lines,done,btn){
+  const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
+  if(!synth){setTimeout(finish,1000);return}
+  synth.cancel();btn&&btn.classList.add('talking');
+  const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:l[0]==='th'?140:90),0));
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+    u.rate=l==='en'?.9:.8;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
+}
+const LANGBTN={th:'ไทย',zh:'中文',en:'EN'};
+const say3=(th,zh,en,btn)=>speak([[store.lang,{th,zh,en}[store.lang]]],null,btn);
+function sayGoal(btn){const t=theme;say3(`ลากเส้น พา${t[3]}ไปหา${t[4]}`,`画一条路，带${t[5]}去找${t[6]}`,`Draw a path to help the ${t[7]} find the ${t[8]}`,btn)}
+function sayWin(){const t=theme;say3(rnd(['เย้!','เก่งมาก!','เยี่ยมเลย!'])+` ${t[3]}เจอ${t[4]}แล้ว`,rnd(['耶！','真棒！','太好了！'])+`${t[5]}找到${t[6]}了！`,rnd(['Yay!','Great job!','Well done!'])+` The ${t[7]} found the ${t[8]}!`)}
+
+// ---------- sound + confetti ----------
+let actx=null;
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function tone(notes,type='sine',vol=.18){if(!actx)return;const t0=actx.currentTime;notes.forEach(([f,a,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t0+a);g.gain.linearRampToValueAtTime(vol,t0+a+.02);g.gain.exponentialRampToValueAtTime(.001,t0+a+d);o.connect(g).connect(actx.destination);o.start(t0+a);o.stop(t0+a+d+.05)})}
+const SCALE=[0,2,4,7,9,12,14,16,19,21];
+const step=n=>tone([[392*Math.pow(2,SCALE[n%SCALE.length]/12),0,.1]],'sine',.08);
+const boop=()=>tone([[220,0,.15],[175,.1,.2]],'triangle',.13);
+const fanfare=()=>tone([[523,0,.2],[659,.16,.2],[784,.32,.2],[880,.48,.2],[1047,.64,.6]]);
+const cv=$('#confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n=90){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
+  const cols=['#1f9d6b','#f2b01e','#3f86d6','#e5527d','#7a4fd0'];
+  for(let i=0;i<n;i++)bits.push({x:innerWidth*(.2+.6*Math.random()),y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-8-Math.random()*10,r:Math.random()*6.3,c:rnd(cols),s:6+Math.random()*8,l:100});
+  if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.45;b.r+=.2;b.l--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()});
+  bits=bits.filter(b=>b.l>0&&b.y<innerHeight+20);raf=bits.length?requestAnimationFrame(frame):(cx.clearRect(0,0,innerWidth,innerHeight),0)}
+
+// ---------- maze ----------
+// cell k = y*W+x ; open[k] bit flags: 1=N 2=E 4=S 8=W
+const DIRS=[[1,0,-1,4],[2,1,0,8],[4,0,1,1],[8,-1,0,2]];
+let W=0,H=0,open=[],start=0,goal=0,solution=[];
+function makeMaze(w,h){
+  W=w;H=h;open=new Array(w*h).fill(0);
+  const seen=new Array(w*h).fill(false),stack=[0];seen[0]=true;
+  while(stack.length){
+    const k=stack[stack.length-1],x=k%w,y=(k/w)|0;
+    const nb=DIRS.filter(([,dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<w&&ny<h&&!seen[ny*w+nx]});
+    if(!nb.length){stack.pop();continue}
+    const [b,dx,dy,ob]=rnd(nb),n=(y+dy)*w+x+dx;
+    open[k]|=b;open[n]|=ob;seen[n]=true;stack.push(n);
+  }
+  start=0;goal=w*h-1;solution=route(start,goal,Infinity);
+}
+const adj=(a,b)=>{const ax=a%W,ay=(a/W)|0,bx=b%W,by=(b/W)|0;return Math.abs(ax-bx)+Math.abs(ay-by)===1};
+function passable(a,b){const dx=b%W-a%W,dy=((b/W)|0)-((a/W)|0);const d=DIRS.find(([,x,y])=>x===dx&&y===dy);return !!d&&!!(open[a]&d[0])}
+// shortest route through open passages from a to b, at most max steps (null if none)
+function route(a,b,max){
+  const prev=new Map([[a,-1]]);let q=[a],depth=0;
+  while(q.length&&depth<max){
+    const nq=[];
+    for(const k of q){const x=k%W,y=(k/W)|0;
+      for(const [bit,dx,dy] of DIRS){if(!(open[k]&bit))continue;const n=(y+dy)*W+x+dx;if(prev.has(n))continue;prev.set(n,k);
+        if(n===b){const out=[n];let c=k;while(c!==-1){out.unshift(c);c=prev.get(c)}return out}nq.push(n)}}
+    q=nq;depth++;
+  }
+  return a===b?[a]:null;
+}
+
+// ---------- play state ----------
+let L=0,theme=THEMES[0],path=[0],won=false,cell=40,drag=false,hintUntil=0,lastBump=0,lastTheme=-1;
+const mz=$('#maze'),g=mz.getContext('2d');
+
+function newMaze(){
+  stopTalk();
+  let ti;do{ti=Math.floor(Math.random()*THEMES.length)}while(ti===lastTheme&&THEMES.length>1);lastTheme=ti;theme=THEMES[ti];
+  const r=$('#wrap').getBoundingClientRect(),n=LEVELS[L].n;
+  const ratio=Math.max(1,Math.min(1.7,Math.max(r.width,r.height)/Math.max(1,Math.min(r.width,r.height))));
+  const long=Math.max(n,Math.round(n*ratio));
+  if(r.width>=r.height)makeMaze(long,n);else makeMaze(n,long);
+  path=[start];won=false;hintUntil=0;
+  $('#winbox').hidden=true;$('#goal').classList.remove('got');
+  $('#hero span').textContent=theme[0];$('#goal span').textContent=theme[1];
+  layout();setTimeout(()=>sayGoal($('#sayBtn')),250);
+}
+function layout(){
+  const r=$('#wrap').getBoundingClientRect();if(!W)return;
+  cell=Math.max(16,Math.floor(Math.min((r.width-8)/W,(r.height-14)/H)));
+  const pw=cell*W,ph=cell*H,dpr=devicePixelRatio||1;
+  mz.width=pw*dpr;mz.height=ph*dpr;mz.style.width=pw+'px';mz.style.height=ph+'px';
+  $('#board').style.width=pw+'px';$('#board').style.height=ph+'px';
+  const fs=Math.round(cell*.72)+'px';
+  for(const id of ['#hero','#goal']){const s=$(id);s.style.width=s.style.height=cell+'px';s.style.fontSize=fs}
+  place($('#goal'),goal);
+  draw();
+}
+const cxy=k=>[(k%W+.5)*cell,(((k/W)|0)+.5)*cell];
+function place(el,k){const [x,y]=cxy(k);el.style.transform=`translate(${x-cell/2}px,${y-cell/2}px)`}
+function draw(){
+  const dpr=devicePixelRatio||1;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W*cell,H*cell);
+  // start + goal pads
+  g.fillStyle='#e9f7ef';const [sx,sy]=cxy(start);g.fillRect(sx-cell/2,sy-cell/2,cell,cell);
+  g.fillStyle='#fff3cf';const [gx,gy]=cxy(goal);g.fillRect(gx-cell/2,gy-cell/2,cell,cell);
+  g.lineCap='round';g.lineJoin='round';
+  // hint: dotted solution
+  if(Date.now()<hintUntil){g.strokeStyle='#f2b01e';g.globalAlpha=.55;g.lineWidth=cell*.16;g.setLineDash([1,cell*.32]);
+    g.beginPath();solution.forEach((k,i)=>{const [x,y]=cxy(k);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  // the drawn path
+  if(path.length>1){g.strokeStyle=theme[2];g.globalAlpha=.8;g.lineWidth=cell*.36;g.beginPath();
+    path.forEach((k,i)=>{const [x,y]=cxy(k);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.globalAlpha=1}
+  // walls
+  g.strokeStyle=getComputedStyle(document.body).getPropertyValue('--wall');g.lineWidth=Math.max(3,cell*.13);g.beginPath();
+  for(let k=0;k<W*H;k++){const x=(k%W)*cell,y=((k/W)|0)*cell;
+    if(!(open[k]&1)){g.moveTo(x,y);g.lineTo(x+cell,y)}
+    if(!(open[k]&8)){g.moveTo(x,y);g.lineTo(x,y+cell)}
+    if((k%W)===W-1&&!(open[k]&2)){g.moveTo(x+cell,y);g.lineTo(x+cell,y+cell)}
+    if(((k/W)|0)===H-1&&!(open[k]&4)){g.moveTo(x,y+cell);g.lineTo(x+cell,y+cell)}}
+  g.stroke();
+  const hero=$('#hero');place(hero,path[path.length-1]);hero.classList.toggle('idle',!drag&&!won);
+}
+
+// ---------- dragging ----------
+function cellAt(e){const r=mz.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/cell),y=Math.floor((e.clientY-r.top)/cell);
+  return x>=0&&y>=0&&x<W&&y<H?y*W+x:-1}
+function bump(){const t=Date.now();if(t-lastBump<450)return;lastBump=t;boop();const h=$('#hero');h.classList.remove('bump');void h.offsetWidth;h.classList.add('bump')}
+function goTo(k){
+  if(won||k<0)return;
+  const end=path[path.length-1];if(k===end)return;
+  const i=path.indexOf(k);
+  if(i>=0){path.length=i+1;draw();return}               // went back: rub out
+  if(adj(end,k)&&!passable(end,k)){bump();return}       // wall
+  const r=route(end,k,4);                               // finger skipped a few cells
+  if(!r){if(adj(end,k))bump();return}
+  for(const c of r.slice(1)){const j=path.indexOf(c);if(j>=0)path.length=j+1;else path.push(c);step(path.length);if(c===goal)break}
+  draw();
+  if(path[path.length-1]===goal)win();
+}
+function ringAt(k){const [x,y]=cxy(k),d=document.createElement('div');d.className='ring';d.style.width=d.style.height=cell*1.1+'px';
+  d.style.left=x-cell*.55+'px';d.style.top=y-cell*.55+'px';$('#board').appendChild(d);setTimeout(()=>d.remove(),3100)}
+mz.addEventListener('pointerdown',e=>{
+  audio();if(won)return;e.preventDefault();
+  const k=cellAt(e);if(k<0)return;
+  const end=path[path.length-1];
+  if(path.includes(k)||adj(end,k)&&passable(end,k)){drag=true;try{mz.setPointerCapture(e.pointerId)}catch(_){}goTo(k);draw()}
+  else ringAt(end);                                     // show where to start dragging
+});
+mz.addEventListener('pointermove',e=>{if(drag)goTo(cellAt(e))});
+const endDrag=()=>{if(!drag)return;drag=false;draw()};
+mz.addEventListener('pointerup',endDrag);mz.addEventListener('pointercancel',endDrag);
+
+function win(){
+  won=true;drag=false;draw();
+  store.won[L]++;save();updateTags();
+  $('#goal').classList.add('got');fanfare();confetti();sayWin();
+  $('#winpics').textContent=theme[0]+'❤️'+theme[1];
+  $('#winmsg').textContent={th:'เก่งมาก!',zh:'真棒！',en:'Great job!'}[store.lang];
+  setTimeout(()=>{if(won)$('#winbox').hidden=false},900);
+}
+function hint(){hintUntil=Date.now()+2500;draw();setTimeout(draw,2600)}
+
+// ---------- screens ----------
+function show(id){['home','play'].forEach(s=>$('#'+s).hidden=s!==id)}
+const stopTalk=()=>{tok++;synth&&synth.cancel()};
+function gridIcon(n){const s=Math.min(n,8),c=64/s;let p='';for(let i=1;i<s;i++){p+=`M${i*c} ${(i%2)*c} V${64-((i+1)%2)*c} `}
+  return `<svg viewBox="-3 -3 70 70" aria-hidden="true"><rect x="0" y="0" width="64" height="64" rx="6" fill="none" stroke="#34466b" stroke-width="4"/><path d="${p}" stroke="#34466b" stroke-width="${Math.max(2,6-s/2)}" stroke-linecap="round" fill="none"/></svg>`}
+function renderHome(){
+  document.querySelectorAll('.lang').forEach(b=>b.textContent=LANGBTN[store.lang]);
+  $('#levels').innerHTML=LEVELS.map((lv,i)=>`<button class="lvl" data-level="${i}" style="--c:${lv.c}" aria-label="Level ${i+1}, ${lv.en}">
+    <b>${i+1}</b>${gridIcon(lv.n)}<small>${lv.th}<br>${lv.zh} · ${lv.en}</small><span class="won">${store.won[i]?'🏆 '+store.won[i]:''}</span></button>`).join('');
+}
+function updateTags(){const lv=LEVELS[L];$('#lvtag').innerHTML=`<span style="color:${lv.c}">●</span> ${L+1}`;$('#wontag').textContent='🏆 '+store.won[L]}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;audio();
+  if(b.dataset.level!=null){L=+b.dataset.level;updateTags();show('play');requestAnimationFrame(newMaze);return}
+  switch(b.dataset.act){
+    case 'home':stopTalk();show('home');renderHome();break;
+    case 'lang':store.lang={th:'zh',zh:'en',en:'th'}[store.lang];save();renderHome();say3('ภาษาไทย','中文','English');break;
+    case 'say':sayGoal(b);break;
+    case 'hint':hint();break;
+    case 'clear':if(!won){path=[start];draw()}break;
+    case 'new':newMaze();break;
+  }
+});
+let rt=0,lastSize='';
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const r=$('#wrap').getBoundingClientRect(),s=r.width+'x'+r.height;if(s!==lastSize){lastSize=s;if(!$('#play').hidden)layout()}},150)});
+renderHome();
+</script>
+</body>
+</html>
