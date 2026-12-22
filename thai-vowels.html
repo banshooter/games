@@ -249,12 +249,14 @@ function pickVoices(){
     +(voice.zh?`Mandarin voice: ${voice.zh.name}.`:'No Mandarin voice found (needed for Chinese meanings/instructions).');
 }
 if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
+// the voice reads สระ as "sa"; it is said สะ-หระ
+const sayable=t=>t.replace(/สระ/g,'สะหระ');
 function speak(lines,done,btn){
   const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
   if(!synth){setTimeout(finish,1000);return}
   synth.cancel();btn&&btn.classList.add('talking');
   const fb=setTimeout(finish,2500+lines.reduce((s,l)=>s+l[1].length*(l[0]==='zh'?330:l[0]==='th'?140:90),0));
-  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
+  lines.forEach(([l,text],i)=>{const u=new SpeechSynthesisUtterance(l==='th'?sayable(text):text);u.lang={zh:'zh-CN',th:'th-TH',en:'en-US'}[l];if(voice[l])u.voice=voice[l];
     u.rate=l==='en'?.9:.8;u.pitch=1.1;if(i===lines.length-1){u.onend=()=>{clearTimeout(fb);setTimeout(finish,200)};u.onerror=u.onend}synth.speak(u)});
 }
 const tell=(th,zh)=>store.ui==='zh'?['zh',zh]:['th',th];
