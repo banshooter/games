@@ -249,8 +249,8 @@ function pickVoices(){
     +(voice.zh?`Mandarin voice: ${voice.zh.name}.`:'No Mandarin voice found (needed for Chinese meanings/instructions).');
 }
 if(synth){pickVoices();synth.onvoiceschanged=pickVoices}
-// the voice reads สระ as "sa"; it is said สะ-ระ (rising tone)
-const sayable=t=>t.replace(/สระ/g,'สะ ร๋ะ');
+// the voice reads สระ as "sa"; it is said สะ-ระ
+const sayable=t=>t.replace(/สระ/g,'สะ ร่ะ');
 function speak(lines,done,btn){
   const t=++tok;const finish=()=>{if(t!==tok)return;tok++;btn&&btn.classList.remove('talking');done&&done()};
   if(!synth){setTimeout(finish,1000);return}
